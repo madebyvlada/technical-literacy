@@ -1,0 +1,7 @@
+Коммит 407d1212db0502c6aceca56e9f1dda91aab4b499
+Команда: npm test
+
+ Test Files  2 passed (2)
+      Tests  3 passed (3)
+
+Проверка типов: npm run typecheck завершилась успешно.
