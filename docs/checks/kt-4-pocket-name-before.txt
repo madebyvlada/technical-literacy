@@ -1,0 +1,8 @@
+Коммит c5f03032eaafe20bc1899dbcbccead20c3482189
+Команда: npm test -- tests/unit/pocket-name.test.ts
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  tests/unit/pocket-name.test.ts > название из 80 эмодзи проходит ту же границу длины, что и обычный текст
+AssertionError: expected 'Введи название от 1 до 80 символов.' to be undefined
+ Test Files  1 failed (1)
+      Tests  1 failed | 1 passed (2)

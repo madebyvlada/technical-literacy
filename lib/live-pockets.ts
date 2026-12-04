@@ -34,7 +34,7 @@ export function pocketFormFields(name: string, target: string, date: string, pre
   return {
     values: { name: cleanName, target_rubles: amount, target_date: date || null },
     errors: {
-      name: !cleanName || cleanName.length > 80 ? "Введи название от 1 до 80 символов." : undefined,
+      name: !cleanName || Array.from(cleanName).length > 80 ? "Введи название от 1 до 80 символов." : undefined,
       target: !/^\d+$/.test(target.trim()) || !Number.isSafeInteger(amount) || amount < 1 || amount > 1_000_000_000
         ? "Введи целую сумму от 1 до 1 000 000 000 ₽." : undefined,
       date: date && date !== previousDate && date < today ? "Выбери сегодня или будущую дату." : undefined,
