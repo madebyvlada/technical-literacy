@@ -12,7 +12,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:kt4": "playwright test --config playwright.kt-4.config.ts"
   },
   "dependencies": {
     "next": "16.4.6",
