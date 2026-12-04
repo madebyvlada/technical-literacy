@@ -8,6 +8,7 @@ async function signIn(page: Page, account: TestAccount) {
   await page.getByLabel("Почта", { exact: true }).fill(account.email);
   await page.getByLabel("Пароль", { exact: true }).fill(account.password);
   await page.getByRole("button", { name: "Войти", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Выйти", exact: true })).toBeVisible({ timeout: 20_000 });
 }
 
 test("клиент сохраняет свой кармашек, а другой клиент не видит его", async ({ page, browser }) => {
