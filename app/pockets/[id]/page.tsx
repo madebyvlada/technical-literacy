@@ -1,3 +1,5 @@
+import { LivePocketScreen } from "@/components/live-pocket-screen";
+import { livePocketsEnabled } from "@/lib/live-pockets";
 import Link from "next/link";
 import { DemoStateView, getDemoState } from "@/components/demo-state";
 import { demoPockets, formatRubles } from "@/lib/demo-pockets";
@@ -16,6 +18,7 @@ export default async function PocketPage({
   searchParams: Promise<{ state?: string | string[] }>;
 }) {
   const [{ id }, query] = await Promise.all([params, searchParams]);
+  if (livePocketsEnabled) return <LivePocketScreen screen="detail" id={id} />;
   const pocket = demoPockets.find((entry) => entry.id === id);
   const state = getDemoState(query.state);
 

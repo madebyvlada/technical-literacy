@@ -292,3 +292,59 @@ label { display: block; }
 .pocket-details__plan > div, .pocket-details__history-row > div { display: grid; gap: var(--gap-tight); }
 .pocket-details__history-row > :last-child { white-space: nowrap; }
 .product-button--on-app { background: var(--color-bg-surface); }
+
+/* КТ-3: controls from «Можно в2». */
+.mozhno-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--gap-inline);
+  border-radius: var(--radius-full);
+  min-height: var(--size-control);
+  color: var(--color-text-primary);
+}
+.mozhno-button {
+  padding-inline: var(--padding-control);
+  font-size: var(--type-label-l-size);
+  line-height: var(--type-label-l-line-height);
+  font-weight: var(--type-label-l-weight);
+}
+.mozhno-button[data-size="l"] {
+  min-height: var(--size-control-l);
+  padding-inline: var(--padding-screen-bottom);
+  font-size: var(--type-body-l-size);
+}
+.mozhno-button[data-variant="primary"] { background: var(--button-primary-yellow-bg); }
+.mozhno-button[data-variant="secondary"] { background: var(--button-secondary-bg); }
+.mozhno-button[data-variant="on-app"] { background: var(--button-on-app-bg); }
+.mozhno-button:disabled { background: var(--button-disabled-bg); color: var(--button-disabled-text); }
+.mozhno-button:focus-visible { outline: 2px solid var(--color-text-primary); outline-offset: 2px; }
+.mozhno-field { display: grid; gap: var(--gap-inline); color: var(--color-text-secondary); }
+.mozhno-field :is(input, select) {
+  min-height: var(--size-control-l);
+  color: var(--color-text-primary);
+  background: var(--field-bg);
+  border: 1px solid var(--field-border);
+  border-radius: var(--radius-m);
+}
+.mozhno-field :is(input, select) {
+  font-size: var(--type-body-l-size);
+  line-height: var(--type-body-l-line-height);
+  letter-spacing: var(--type-body-l-tracking);
+}
+.mozhno-field :is(input, select)::placeholder { color: var(--color-text-secondary); }
+.mozhno-field [aria-invalid="true"] { border-color: var(--field-border-error); }
+.mozhno-field :is(input, select):focus-visible,
+.mozhno-field[data-demo-focus] input { outline: 2px solid var(--color-text-primary); outline-offset: -2px; }
+.mozhno-field[data-disabled], .mozhno-field :is(input, select):disabled { color: var(--color-text-tertiary); }
+.mozhno-field :is(input, select):disabled { background: var(--color-bg-control); border-color: var(--color-indicator-inactive); }
+.mozhno-field__error { display: flex; align-items: flex-start; gap: var(--gap-tight); color: var(--color-text-primary); }
+.mozhno-field__select { position: relative; }
+.mozhno-field__select select { appearance: none; padding-inline-end: var(--size-control); }
+.mozhno-field__select img { position: absolute; inset-inline-end: var(--padding-control); top: 50%; transform: translateY(-50%); pointer-events: none; }
+.mozhno-empty-note { display: grid; gap: var(--gap-tight); }
+.mozhno-empty-note > :last-child { color: var(--color-text-secondary); }
+
+.pocket-form { background: var(--color-bg-surface); gap: var(--padding-screen-bottom); padding-bottom: var(--gap-block); }
+.pocket-form__heading, .pocket-form__fields { display: grid; gap: var(--padding-screen-bottom); }
+.pocket-form__heading { gap: var(--gap-inline); }

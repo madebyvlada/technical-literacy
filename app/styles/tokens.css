@@ -87,3 +87,18 @@
   --type-pocket-amount-size: 48px;
   --type-pocket-amount-line-height: 52px;
 }
+
+/* КТ-3: кнопки и поля «Можно в2». */
+:root {
+  --button-primary-yellow-bg: #ffe627;
+  --button-on-app-bg: var(--color-bg-surface);
+  --button-secondary-bg: #f3f3f4;
+  --button-disabled-bg: #f3f3f4;
+  --button-disabled-text: #b1b1b1;
+  --field-bg: var(--color-bg-surface);
+  --field-border: #8b8b94;
+  --field-border-error: #cf334d;
+  --type-body-l-size: 18px;
+  --type-body-l-line-height: 24px;
+  --type-body-l-tracking: -0.2px;
+}

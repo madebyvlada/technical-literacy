@@ -1,3 +1,5 @@
+import { LivePocketScreen } from "@/components/live-pocket-screen";
+import { livePocketsEnabled } from "@/lib/live-pockets";
 import Link from "next/link";
 import { DemoStateView, getDemoState } from "@/components/demo-state";
 import { PocketCarousel } from "@/components/pocket-carousel";
@@ -49,6 +51,7 @@ export default async function AccountsPage({
 }: {
   searchParams: Promise<{ state?: string | string[] }>;
 }) {
+  if (livePocketsEnabled) return <LivePocketScreen screen="list" />;
   const state = getDemoState((await searchParams).state);
   const total = state === "empty" ? 0 : demoPockets.reduce((sum, pocket) => sum + pocket.amountRubles, 0);
 
