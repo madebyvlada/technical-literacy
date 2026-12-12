@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useState } from "react";
 import { PocketCard } from "@/components/pocket-card";
+import { PocketProgress } from "@/components/pocket-progress";
 import { EmptyNote, Field, MozhnoButton } from "@/components/ui/mozhno-controls";
 import { formatRubles } from "@/lib/demo-pockets";
 import { createPocketClient, pocketFields, pocketFormFields, type LivePocket, type PocketClient, type PocketRole } from "@/lib/live-pockets";
@@ -191,6 +192,7 @@ function PocketSummary({ pocket, allowEdit }: { pocket: LivePocket; allowEdit: b
         }).format(new Date(pocket.target_date))}</time>
       </p>}
     </section>
+    {allowEdit && <PocketProgress amount={pocket.amount_rubles} target={pocket.target_rubles} />}
     {allowEdit && <Link className="mozhno-button" data-variant="on-app" data-size="l" href={`/pockets/${pocket.id}/settings`}>
       Настройки кармашка
     </Link>}
