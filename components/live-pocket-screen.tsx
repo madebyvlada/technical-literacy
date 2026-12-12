@@ -167,7 +167,7 @@ function AuthenticatedPockets({ client, userId, screen, id }: {
       </ul>}
     </>}
     {load.kind === "ready" && screen === "detail" && (pocket
-      ? <PocketSummary pocket={pocket} allowEdit={isClient} />
+      ? <PocketSummary client={client} pocket={pocket} allowEdit={isClient} />
       : <EmptyNote title="Кармашек не найден">Вернись к счетам и открой доступный кармашек.</EmptyNote>)}
     {load.kind === "ready" && (screen === "new" || screen === "edit") && (
       !isClient ? <p role="alert">Эта роль может только просматривать кармашки.</p>
@@ -177,7 +177,7 @@ function AuthenticatedPockets({ client, userId, screen, id }: {
   </main>;
 }
 
-function PocketSummary({ pocket, allowEdit }: { pocket: LivePocket; allowEdit: boolean }) {
+function PocketSummary({ pocket, allowEdit, client }: { client: PocketClient; pocket: LivePocket; allowEdit: boolean }) {
   return <>
     <section className="product-panel accounts-page__header" aria-label="Баланс">
       <p className="type-caption accounts-page__note">В кармашке</p>
@@ -192,7 +192,7 @@ function PocketSummary({ pocket, allowEdit }: { pocket: LivePocket; allowEdit: b
         }).format(new Date(pocket.target_date))}</time>
       </p>}
     </section>
-    {allowEdit && <PocketProgress amount={pocket.amount_rubles} target={pocket.target_rubles} />}
+    {allowEdit && <PocketProgress client={client} amount={pocket.amount_rubles} target={pocket.target_rubles} />}
     {allowEdit && <Link className="mozhno-button" data-variant="on-app" data-size="l" href={`/pockets/${pocket.id}/settings`}>
       Настройки кармашка
     </Link>}

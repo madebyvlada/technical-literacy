@@ -8,15 +8,26 @@ import type { ProgressExplanation } from "@/lib/pocket-progress-provider";
 
 type ExplanationState = ProgressExplanation | "loading" | null;
 
-export function PocketProgress({ amount, target }: { amount: number; target: number }) {
-  const [state, setState] = useState<ExplanationState>(null);
+export function PocketProgress({ amount, target, demo, client }: { amount: number; target: number; client?: import("@/lib/live-pockets").PocketClient; demo?: "loading" | "error" | "timeout" }) {
+  const [state, setState] = useState<ExplanationState>(demo === "loading" ? "loading" : demo ? {
+    source: "calculation", reason: demo === "error" ? "unavailable" : "timeout",
+    text: progressCopy[pocketProgress(amount, target).stage],
+  } : null);
   const { stage, remaining } = pocketProgress(amount, target);
 
   async function explain() {
     setState("loading");
+    if (demo) {
+      await new Promise(resolve => setTimeout(resolve, 900));
+      setState({ source: "fixture", text: progressCopy[stage] });
+      return;
+    }
     try {
+      const session = await client?.auth.getSession();
+      const token = session?.data.session?.access_token;
       const response = await fetch(`/api/pocket-progress?stage=${stage}`, {
-        method: "POST",
+        method: "POST", redirect: "error",
+        headers: token ? { Authorization: "Bearer " + token } : undefined,
         signal: AbortSignal.timeout(9000),
       });
       if (!response.ok) throw new Error("progress unavailable");

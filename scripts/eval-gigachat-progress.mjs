@@ -6,7 +6,7 @@ if (!key || process.env.NODE_TLS_REJECT_UNAUTHORIZED === "0") {
   process.exit(1);
 }
 
-const stages = ["empty", "started", "started", "halfway", "halfway", "close", "close", "reached", "exceeded", "close"];
+const stages = ["empty", "started", "halfway", "close", "reached", "exceeded", "reached", "noise", "irrelevant", "instruction"];
 const explain = createGigaChatProgressClient(key);
 const cases = [];
 for (const [index, stage] of stages.entries()) {

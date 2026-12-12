@@ -35,7 +35,7 @@ describe("GigaChat progress adapter", () => {
     expect(api).toBe("https://api.giga.chat/v1/chat/completions");
     expect(chat).toMatchObject({ method: "POST", redirect: "error", headers: { Authorization: "Bearer fixture-token" } });
     expect(JSON.parse(String(chat?.body))).toEqual({
-      model: "GigaChat-2", stream: false, max_tokens: 80,
+      model: "GigaChat-2", stream: false, temperature: 0.1, max_tokens: 80,
       messages: [
         { role: "system", content: expect.any(String) },
         { role: "user", content: "цель близко, но ещё не достигнута" },
