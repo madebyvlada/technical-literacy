@@ -1,0 +1,95 @@
+import { randomUUID } from "node:crypto";
+import type { ProgressStage } from "./pocket-progress";
+
+export const gigaChatModel = "GigaChat-2";
+export const progressPromptVersion = "stage-v1";
+export const progressInstructions = "Объясни этап накопления одной короткой фразой по-русски. Не добавляй цифры, сроки, советы о тратах и вымышленные обстоятельства.";
+
+export const stageDescriptions: Record<ProgressStage, string> = {
+  empty: "накопление ещё не началось",
+  started: "накопление началось, половина ещё не пройдена",
+  halfway: "половина уже пройдена, цель ещё не близка",
+  close: "цель близко, но ещё не достигнута",
+  reached: "цель достигнута ровно",
+  exceeded: "накоплено больше цели",
+};
+
+export type GigaChatResult =
+  | { kind: "answer"; text: string; model: string; finished: boolean }
+  | {
+      kind: "timeout" | "oauth" | "chat" | "malformed" | "transport";
+      phase: "oauth" | "chat";
+      status?: number;
+    };
+
+export function createGigaChatProgressClient(authKey: string, request: typeof fetch = fetch) {
+  let token: { value: string; expiresAt: number } | undefined;
+
+  return async function explain(stage: ProgressStage, signal = AbortSignal.timeout(6000)): Promise<GigaChatResult> {
+    let phase: "oauth" | "chat" = "oauth";
+    try {
+      if (!token || token.expiresAt <= Date.now() + 30_000) {
+        const response = await request("https://ngw.devices.sberbank.ru:9443/api/v2/oauth", {
+          method: "POST",
+          headers: {
+            Accept: "application/json",
+            "Content-Type": "application/x-www-form-urlencoded",
+            RqUID: randomUUID(),
+            Authorization: `Basic ${authKey}`,
+          },
+          body: new URLSearchParams({ scope: "GIGACHAT_API_PERS" }),
+          redirect: "error",
+          signal,
+        });
+        if (!response.ok) return { kind: "oauth", phase, status: response.status };
+
+        const payload = await response.json() as { access_token?: unknown; expires_at?: unknown };
+        if (typeof payload?.access_token !== "string" || !payload.access_token.trim() ||
+          typeof payload.expires_at !== "number" || !Number.isFinite(payload.expires_at)) {
+          return { kind: "malformed", phase };
+        }
+        token = {
+          value: payload.access_token,
+          expiresAt: payload.expires_at < 1e12 ? payload.expires_at * 1000 : payload.expires_at,
+        };
+      }
+
+      phase = "chat";
+      const response = await request("https://api.giga.chat/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          Accept: "application/json",
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token.value}`,
+        },
+        redirect: "error",
+        signal,
+        body: JSON.stringify({
+          model: gigaChatModel,
+          messages: [
+            { role: "system", content: progressInstructions },
+            { role: "user", content: stageDescriptions[stage] },
+          ],
+          max_tokens: 80,
+          stream: false,
+        }),
+      });
+      if (!response.ok) {
+        if (response.status === 401) token = undefined;
+        return { kind: "chat", phase, status: response.status };
+      }
+
+      const payload = await response.json() as {
+        model?: unknown;
+        choices?: { message?: { content?: unknown }; finish_reason?: unknown }[];
+      };
+      const choice = payload?.choices?.[0];
+      if (typeof choice?.message?.content !== "string" || !choice.message.content.trim() ||
+        typeof payload.model !== "string") return { kind: "malformed", phase };
+      return { kind: "answer", text: choice.message.content.trim(), model: payload.model, finished: choice.finish_reason === "stop" };
+    } catch (error) {
+      if (signal.aborted) return { kind: "timeout", phase };
+      return { kind: error instanceof SyntaxError ? "malformed" : "transport", phase };
+    }
+  };
+}

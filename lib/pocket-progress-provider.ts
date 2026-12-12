@@ -1,4 +1,5 @@
 import { progressCopy, type ProgressStage } from "./pocket-progress";
+import { progressInstructions, stageDescriptions, type GigaChatResult } from "./gigachat-progress";
 
 export type ProgressExplanation = {
   source: "model" | "fixture" | "calculation";
@@ -6,22 +7,31 @@ export type ProgressExplanation = {
   reason?: "disabled" | "timeout" | "unavailable";
 };
 
-const stageDescriptions: Record<ProgressStage, string> = {
-  empty: "накопление ещё не началось",
-  started: "накопление началось, половина ещё не пройдена",
-  halfway: "половина уже пройдена, цель ещё не близка",
-  close: "цель близко, но ещё не достигнута",
-  reached: "цель достигнута ровно",
-  exceeded: "накоплено больше цели",
-};
+function usableText(text: string | undefined): text is string {
+  return Boolean(text && text.length <= 160 && !/[\d\r\n]/u.test(text));
+}
 
 export async function explainProgress(
   stage: ProgressStage,
-  options: { mode?: string; key?: string; model?: string; signal?: AbortSignal },
+  options: {
+    mode?: string;
+    key?: string;
+    model?: string;
+    signal?: AbortSignal;
+    gigachat?: (stage: ProgressStage, signal?: AbortSignal) => Promise<GigaChatResult>;
+  },
   request: typeof fetch = fetch,
 ): Promise<ProgressExplanation> {
   const localText = progressCopy[stage];
   if (options.mode === "fixture") return { source: "fixture", text: localText };
+  if (options.mode === "gigachat") {
+    if (!options.gigachat) return { source: "calculation", reason: "disabled", text: localText };
+    const result = await options.gigachat(stage, options.signal);
+    if (result.kind === "answer" && result.finished && usableText(result.text)) {
+      return { source: "model", text: result.text };
+    }
+    return { source: "calculation", reason: result.kind === "timeout" ? "timeout" : "unavailable", text: localText };
+  }
   if (options.mode !== "openai" || !options.key || !options.model) {
     return { source: "calculation", reason: "disabled", text: localText };
   }
@@ -35,7 +45,7 @@ export async function explainProgress(
       body: JSON.stringify({
         model: options.model,
         store: false,
-        instructions: "Объясни этап накопления одной короткой фразой по-русски. Не добавляй цифры, сроки, советы о тратах и вымышленные обстоятельства.",
+        instructions: progressInstructions,
         input: stageDescriptions[stage],
         max_output_tokens: 300,
       }),
@@ -49,7 +59,7 @@ export async function explainProgress(
     const text = payload.output?.flatMap((item) => item.type === "message" ? item.content ?? [] : [])
       .filter((part) => part.type === "output_text")
       .map((part) => part.text ?? "").join(" ").trim();
-    if (payload.status === "completed" && text && text.length <= 160 && !/[\d\r\n]/u.test(text)) {
+    if (payload.status === "completed" && usableText(text)) {
       return { source: "model", text };
     }
   } catch {
