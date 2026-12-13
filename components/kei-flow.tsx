@@ -4,7 +4,9 @@ import Link from "next/link";
 import { useState, useRef, useEffect } from "react";
 import {adjusted,canPay,readMoves,type Move} from "@/lib/moves";
 import {accountPockets,type AccountPocket} from "@/lib/account-pockets";
-import { intent, sources, isSource, type Source } from "@/lib/kei-purchase";
+import {reply,type Turn,type Situation} from "@/lib/kei-chat";
+import { applyMoves } from "@/lib/moves";
+import { sources, isSource, type Source } from "@/lib/kei-purchase";
 import type { PocketClient } from "@/lib/live-pockets";
 import { formatRubles as money } from "@/lib/demo-pockets";
 import { MozhnoButton as Button } from "./ui/mozhno-controls";
@@ -85,7 +87,7 @@ function Sheet({ initial, persist, close,moves }: {moves:Move[];
   </dialog>;
 }
 
-function Explanation({client}: {client:PocketClient}) {
+function Explanation({client,stage,prior,active}: {client:PocketClient;stage:Situation;prior?:Situation;active:boolean}) {
   const [text,setText]=useState("");
   const [status,setStatus]=useState("Кэи думает…");
   const [attempt,retry]=useState(0);
@@ -98,27 +100,28 @@ function Explanation({client}: {client:PocketClient}) {
         const session=(await client.auth.getSession()).data.session;
         if (controller.signal.aborted) return;
         if (!session) throw Error();
-        const response=await fetch("/api/pocket-progress?stage=shoes", {
+        const response=await fetch("/api/pocket-progress?stage="+stage+(prior?"&prior="+prior:""), {
           method:"POST", headers:{Authorization:"Bearer "+session.access_token},
           redirect:"error", signal:AbortSignal.any([controller.signal,AbortSignal.timeout(9000)]),
         });
+        if(response.status===403){setStatus("Расчёт без ИИ · проверь доступ или повтори через 10 секунд");return;}
         if (!response.ok) throw Error();
         const result=await response.json();
         if (controller.signal.aborted) return;
-        setText(result.text);
+        setText(result.source==="model" ? result.text : "");
         setStatus(result.source==="model" ? "Объяснение ИИ" : result.source==="fixture" ? "Учебная заглушка · без вызова ИИ"
           : result.reason==="timeout" ? "Время ожидания истекло" : "Обычный расчёт · ИИ недоступен");
       } catch {
         if (controller.signal.aborted) return;
-        setText("Из свободных денег уйдут 3 000 ₽, поэтому дневной остаток уменьшится на 200 ₽.");
+        setText("");
         setStatus("Обычный расчёт · ИИ недоступен");
       }
     }
     void run();
     return ()=>controller.abort();
-  },[client,attempt]);
+  },[client,stage,prior,attempt]);
   return <div role="status"><p>{text}</p><p className={note}>{status}</p>
-    {/недоступен|истекло/.test(status) && <Button variant="secondary" onClick={()=>retry(n=>n+1)}>Повторить</Button>}</div>;
+    {active && /недоступен|истекло|повтори через/.test(status) && <Button variant="secondary" onClick={()=>retry(n=>n+1)}>Повторить</Button>}</div>;
 }
 
 export function KeiPreview({view}:{view:string}){
@@ -140,14 +143,19 @@ export function KeiPreview({view}:{view:string}){
     onExit={()=>location.assign("/")} exitError="" exiting={false}/>;
 }
 
-export function KeiFlow({client,source,moves=[],cards=accountPockets(source),view,onExit,exiting,exitError,persist}:Props) {
+export function KeiFlow({client,source,moves=[],cards=applyMoves(accountPockets(source),moves)??accountPockets(source),view,onExit,exiting,exitError,persist}:Props) {
   const savePlan: SavePlan=persist ?? (async value=>{
     if(!client) throw Error();
     const result=await client.auth.updateUser({data:{kei_shoes_v1:value}});
     if(result.error || result.data.user?.user_metadata.kei_shoes_v1!==value) throw Error();
   });
-  const [message,setMessage]=useState("");
-  const [step,setStep]=useState<"answer"|"why"|"take"|"later"|"cancel"|"afraid">("answer");
+  const [thread,setThread]=useState<Turn[]>([]);
+  const last=thread.at(-1);
+  const [taking,setTaking]=useState(false);
+  const latest=useRef<HTMLParagraphElement>(null);
+  useEffect(()=>{
+    latest.current?.scrollIntoView({block:"start"});
+  },[last,taking]);
   const [sheet,setSheet]=useState(false);
   const [resetting,setResetting]=useState(false);
   const [resetError,setResetError]=useState(false);
@@ -161,7 +169,14 @@ export function KeiFlow({client,source,moves=[],cards=accountPockets(source),vie
     } catch {setResetError(true);}
     finally {setResetting(false);}
   }
-  const ask=(value:string)=>{setMessage(value);setStep("answer");window.scrollTo(0,0);};
+  const buying=last?.shoes && last.price===5000 && !source && canPay("split",moves)
+    && (last.stage==="keiFree" || last.stage==="keiTight");
+  function ask(value:string){
+    setTaking(false);
+    if(!value){setThread([]);window.scrollTo(0,0);return;}
+    if(buying && /^(беру|беру сейчас)$/i.test(value)){setTaking(true);return;}
+    setThread(history=>[...history,reply(value,history.at(-1),plan,cards,!!source)]);
+  }
   const sheetView=sheet && <Sheet moves={moves} initial={source} persist={savePlan} close={saved=>{setSheet(false);if(saved) ask("");}}/>;
   const purchase=source && <Row title="Записала кроссовки" amount="−5 000 ₽" meta={sources[source].label}>
     <Button variant="secondary" onClick={()=>setSheet(true)}>Списать иначе</Button>
@@ -170,9 +185,8 @@ export function KeiFlow({client,source,moves=[],cards=accountPockets(source),vie
     <Row title="Записала в «Свободно»" amount="−1 890 ₽" meta="Wildberries, 9:12"><Button variant="secondary" disabled>Другой кармашек</Button></Row>
     <Row title="Записала в «Еду»" amount="−640 ₽" meta="Пятёрочка, вчера в 19:40"><Button variant="secondary" disabled>Другой кармашек</Button></Row>
   </>;
-  if(message){
-    const kind=intent(message);
-    const buying=kind==="shoes" && !source && canPay("split",moves);
+  if(last){
+
     return <main className="accounts-page kei-chat">
       <header className="kei-chat__header">
         <button className="pocket-details__icon-button" aria-label="Назад" onClick={()=>ask("")}><img src="/accounts/back.svg" alt="" /></button>
@@ -180,45 +194,44 @@ export function KeiFlow({client,source,moves=[],cards=accountPockets(source),vie
         <div className="kei-chat__identity"><h1 className="type-label-l">Кэи</h1><p className={note}>на связи</p></div>
         <span className="kei-chat__available type-label-l">~{money(plan.daily)}</span>
       </header>
-      <p className="kei-chat__message">{message}</p>
-      <section className="product-panel kei-chat__reply" aria-label="Ответ Кэи">
-        {kind==="unknown" ? <>В учебном примере я могу разобрать покупку кроссовок или остаток до зарплаты.
-          <Button onClick={()=>ask(question)}>{question}</Button></> :
-          kind==="salary" ? <p>До зарплаты 15 дней. В «Свободно» {money(plan.available)}, это около {money(plan.daily)} в день.</p> :
-          source ? <>Покупка уже записана. {sources[source].label}. <Button variant="secondary" onClick={()=>setSheet(true)}>Списать иначе</Button></> :
-          !buying ? <p>В «На себя» или «Свободно» не хватает денег для этого варианта. Проверь остатки в счетах.</p> :
-          step==="later" ? "Отложим покупку. Деньги остались в кармашках." :
-          step==="cancel" ? "Хорошо, ничего не меняю." :
-          step==="afraid" ? "Можно вернуться к решению позже. Я ничего не списала." :
-          <p>Можно. Аренда и отпуск не пострадают. Взять сейчас или отложить?</p>}
-        {buying && (step==="answer" || step==="why") && <>
-          {step==="why" && (client ? <Explanation client={client}/> : <p role="status">Из свободных денег уйдут 3 000 ₽. За 15 дней это на 200 ₽ меньше в день. Учебный расчёт без ИИ.</p>)}
-          <div className="kei-chat__options">
-            <div><p className="type-label-m">Если взять сейчас</p><p className={note}>2 000 из «На себя» + 3 000 из «Свободно» · до 1‑го ~{money(adjusted("split",moves).daily)} в день</p></div>
-            <div><p className="type-label-m">Если отложить</p><p className={note}>по ~350 ₽ в день 2 недели · сегодня можно ~{money(Math.max(0,plan.daily-350))}</p></div>
-          </div>
-          <div className="kei-chat__actions">
-            <Button onClick={()=>setStep("take")}>Беру</Button>
-            <Button variant="secondary" onClick={()=>setStep("later")}>Отложить</Button>
-            <Button variant="text" onClick={()=>setStep("cancel")}>Не сейчас</Button>
-          </div>
+      <div className="kei-thread" role="log" aria-label="Диалог с Кэи">
+        {thread.map((turn,index)=>{
+          const active=turn===last;
+          return <div key={index} className="kei-turn">
+            <p ref={active&&!taking?latest:null} className="kei-chat__message">{turn.question}</p>
+            <section className="product-panel kei-chat__reply" aria-label="Ответ Кэи">
+              <p>{turn.answer}</p>
+              {turn.details && <div className="kei-chat__options">
+                {turn.details.map((line,i)=><p key={i}>{line}</p>)}
+              </div>}
+              {turn.stage && (client ? <Explanation client={client} stage={turn.stage} prior={turn.prior} active={active}/> :
+                <p className={note}>Учебный расчёт без ИИ</p>)}
+              {active && source && last.shoes && <Button variant="secondary" onClick={()=>setSheet(true)}>Списать иначе</Button>}
+              {active && !taking && (buying || (last.details && last.price && last.stage!=="keiPocket")) && <>
+                {!buying && <p className={note}>Только расчёт. Деньги на месте.</p>}
+                <div className="kei-chat__actions">
+                  {buying && <Button onClick={()=>ask("Беру")}>Беру</Button>}
+                  <Button variant="secondary" onClick={()=>ask("Отложить")}>Отложить</Button>
+                  <Button variant="text" onClick={()=>ask("Не сейчас")}>Не сейчас</Button>
+                </div>
+              </>}
+            </section>
+          </div>;
+        })}
+        {buying && taking && <>
+          <p ref={latest} className="kei-chat__message">Беру</p>
+          <section className="product-panel kei-chat__reply">
+            <p>Спишу 2 000 из «На себя» и 3 000 из «Свободно». Если захочешь иначе, поменяешь после оплаты.</p>
+            <Button variant="secondary" onClick={()=>setSheet(true)}>Оплатить телефоном</Button>
+            <p className={note}>Учебная покупка без настоящего платежа</p>
+          </section>
         </>}
-        {buying && ["later","cancel","afraid"].includes(step) && <Button onClick={()=>ask("")}>На главную</Button>}
-      </section>
-      {buying && step==="take" && <>
-        <p className="kei-chat__message">Беру</p>
-        <section className="product-panel kei-chat__reply">
-          <p>Спишу 2 000 из «На себя» и 3 000 из «Свободно». Если захочешь иначе, поменяешь после оплаты.</p>
-          <Button variant="secondary" onClick={()=>setSheet(true)}>Оплатить телефоном</Button>
-          <p className={note}>Учебная покупка без настоящего платежа</p>
-        </section>
-      </>}
+      </div>
       <div className="kei-dock">
-        {buying && <div className="kei-dock__hints">
-          <Button variant="on-app" onClick={()=>setStep("why")}>Почему можно?</Button>
-          <Button variant="on-app" onClick={()=>setStep("afraid")}>Мне страшно тратить</Button>
-          <Button variant="on-app" onClick={()=>setStep("later")}>А если подождать скидку?</Button>
-        </div>}
+        <div className="kei-dock__hints">
+          {(taking?["Не сейчас"]:last.hints??[]).map((hint,i)=>
+            <Button key={i} variant="on-app" onClick={()=>ask(hint)}>{hint}</Button>)}
+        </div>
         <MessageComposer onSend={ask}/>
       </div>{sheetView}
     </main>;
@@ -257,6 +270,7 @@ export function KeiFlow({client,source,moves=[],cards=accountPockets(source),vie
       <div className="kei-dock__hints">
         <Button variant="on-app" onClick={()=>ask(question)}>Можно мне…?</Button>
         <Button variant="on-app" onClick={()=>ask("Хватит до зарплаты?")}>Хватит до зарплаты?</Button>
+        <Button variant="on-app" onClick={()=>ask("Случилось")}>Случилось</Button>
         <Link className="mozhno-button" data-variant="on-app" href="?view=accounts">Кармашки</Link>
       </div>
       <MessageComposer label="Спроси Кэи" onSend={ask}/>

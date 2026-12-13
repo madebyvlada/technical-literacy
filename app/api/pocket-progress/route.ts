@@ -1,3 +1,4 @@
+import {isSituation} from "@/lib/kei-chat";
 import { createGigaChatProgressClient } from "@/lib/gigachat-progress";
 import { isProgressStage } from "@/lib/pocket-progress";
 import { explainProgress } from "@/lib/pocket-progress-provider";
@@ -15,12 +16,24 @@ const gigachat = gigaChatKey ? createGigaChatProgressClient(gigaChatKey, hosted 
 
 export async function POST(request: Request) {
   const stage = new URL(request.url).searchParams.get("stage");
-  if (stage !== "shoes" && !isProgressStage(stage)) return Response.json({ error: "invalid_stage" }, { status: 400 });
+  const prior=new URL(request.url).searchParams.get("prior");
+  if(prior!==null&&!isSituation(prior))return Response.json({error:"invalid_context"},{status:400});
+  if (stage !== "shoes" && !isSituation(stage) && !isProgressStage(stage)) return Response.json({ error: "invalid_stage" }, { status: 400 });
 
   if (hosted && gigachat) {
     const allowed = await gate(request.headers.get("authorization"), process.env.DEMO_CLIENT_ID,
       async token => (await createPocketClient()?.auth.getUser(token))?.data.user?.id);
     if (!allowed) return Response.json({ error: "unavailable" }, { status: 403 });
+  }
+  if (isSituation(stage)) {
+    const headers={"Cache-Control":"no-store"};
+    if(localDevelopment && process.env.LLM_MODE==="fixture")
+      return Response.json({source:"fixture",text:"Учебная заглушка"},{headers});
+    const result=process.env.LLM_MODE==="gigachat" && gigachat ? await gigachat(stage,undefined,prior??undefined) : null;
+    if(result?.kind==="answer" && result.finished && result.text.length<=200 &&
+      !/[0-9₽$@\r\n]|https?:|списала|перевела|оплатила|пароль|код карты/iu.test(result.text))
+      return Response.json({source:"model",text:result.text},{headers});
+    return Response.json({source:"calculation",reason:result?.kind==="timeout"?"timeout":"unavailable"},{headers});
   }
   if (stage === "shoes") {
     const headers = { "Cache-Control": "no-store" };

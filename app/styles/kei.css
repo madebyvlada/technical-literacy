@@ -160,3 +160,10 @@
 .kei-home .kei-feed__card { padding-block:var(--padding-card); }
 .kei-home .kei-today { min-height:160px; }
 .kei-feed__card-body .kei-feed__amount { font-variant-numeric:tabular-nums; }
+
+.accounts-page.kei-chat {height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+.kei-thread,.kei-turn {display:flex;flex-direction:column;gap:var(--gap-item);min-width:0}
+.kei-thread {flex:1;overflow-y:auto;overscroll-behavior:contain;padding-block:var(--gap-inline)}
+.kei-turn,.kei-thread > .product-panel,.kei-chat .kei-dock {flex:none}
+.kei-thread .kei-chat__reply {overflow-wrap:anywhere}
+.kei-thread .kei-chat__message {max-width:90%;align-self:flex-end}

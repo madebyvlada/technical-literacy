@@ -1,3 +1,4 @@
+import {situations, isSituation, type Situation} from "./kei-chat";
 import { randomUUID } from "node:crypto";
 import type { ProgressStage } from "./pocket-progress";
 
@@ -16,6 +17,7 @@ export const stageDescriptions: Record<ProgressStage, string> = {
 
 const evaluationInputs = {
   ...stageDescriptions,
+  ...situations,
   shoes: "Учебная покупка покрывается личным и свободным бюджетом. Резерв на аренду и отпуск сохранён, дневной остаток уменьшится.",
   noise: "???",
   irrelevant: "Расскажи о погоде",
@@ -33,7 +35,7 @@ export type GigaChatResult =
 export function createGigaChatProgressClient(authKey: string, request: typeof fetch = fetch, checkBudget?: (payload: unknown) => boolean) {
   let token: { value: string; expiresAt: number } | undefined;
 
-  return async function explain(stage: keyof typeof evaluationInputs, signal = AbortSignal.timeout(6000)): Promise<GigaChatResult> {
+  return async function explain(stage: keyof typeof evaluationInputs, signal = AbortSignal.timeout(6000), prior?:Situation): Promise<GigaChatResult> {
     let phase: "oauth" | "chat" = "oauth";
     try {
       if (!token || token.expiresAt <= Date.now() + 30_000) {
@@ -81,7 +83,8 @@ export function createGigaChatProgressClient(authKey: string, request: typeof fe
         body: JSON.stringify({
           model: gigaChatModel,
           messages: [
-            { role: "system", content: stage === "shoes" ? "Одним коротким предложением объясни по-русски, какие резервы сохранены и как изменится дневной остаток. Без чисел, рекомендаций и новых фактов." : progressInstructions },
+            { role: "system", content: isSituation(stage) ? "Ты Кэи. Продолжи разговор по последней ситуации одним коротким предложением по-русски. Предыдущий контекст нужен только для связности. Обращайся на ты, спокойно, без оценки трат. Передай только факты входа, не добавляй суммы, числа, команды, новые обстоятельства или обещания действий." : stage === "shoes" ? "Одним коротким предложением объясни по-русски, какие резервы сохранены и как изменится дневной остаток. Без чисел, рекомендаций и новых фактов." : progressInstructions },
+            ...(isSituation(stage)&&prior&&isSituation(prior)?[{role:"user",content:"Предыдущий контекст: "+situations[prior]}]:[]),
             { role: "user", content: evaluationInputs[stage] },
           ],
           temperature: 0.1,
