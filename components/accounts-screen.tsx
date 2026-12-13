@@ -1,14 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState,useEffect } from "react";
 import { TabSheet } from "./tab-sheet";
 import { budget, type Source } from "@/lib/kei-purchase";
 import { MozhnoNavigation } from "@/components/mozhno-navigation";
 import { PocketCarousel } from "@/components/pocket-carousel";
 import { formatRubles } from "@/lib/demo-pockets";
 import { accountPockets } from "@/lib/account-pockets";
-import type { LivePocket } from "@/lib/live-pockets";
+import {saveStyle} from "@/lib/pocket-symbols";
+import type { LivePocket,PocketClient } from "@/lib/live-pockets";
 
 
 const actions = [
@@ -22,10 +23,37 @@ const scheduled = [
 
 const numberFormat = new Intl.NumberFormat("ru-RU");
 
-export function AccountsScreen({source,saved}:{source:Source|null; saved?:LivePocket[]}){
+export function AccountsScreen({source,saved,client}:{client?:PocketClient;source:Source|null; saved?:LivePocket[]}){
   const plan=budget(source);
   const [detail,setDetail]=useState<{title:string;body:string}>();
-  const pockets=accountPockets(source,saved);
+  const [created,show]=useState(()=>{
+    try{return saved?.find(row=>row.id===sessionStorage.getItem("goal-created"))}catch{return undefined}
+  });
+  const [removed,hide]=useState("");
+  const [busy,wait]=useState(false);
+  const [failed,fail]=useState(false);
+  useEffect(()=>{
+    if(!created || busy || failed)return;
+    try{sessionStorage.removeItem("goal-created")}catch{}
+    const timer=setTimeout(()=>show(undefined),9000);
+    return ()=>clearTimeout(timer);
+  },[created,busy,failed]);
+  async function undo(){
+    if(!client||!created||busy)return;
+    wait(true);
+    try{
+      const result=await client.from("pockets").delete().eq("id",created.id).eq("amount_rubles",0).select("id").single();
+      if(result.error||!result.data)throw Error();
+      saveStyle(created.id);
+      hide(created.id);
+      show(undefined);
+    }catch{fail(true)}finally{wait(false)}
+  }
+  const pockets=accountPockets(source,saved?.filter(row=>row.id!==removed));
+  if(created){
+    const index=pockets.findIndex(p=>p.id===created.id);
+    if(index>0)pockets.unshift(...pockets.splice(index,1));
+  }
   const total=pockets.reduce((sum,pocket)=>sum+pocket.amountRubles,0);
   const create="/pockets/new";
   return <main className="accounts-page accounts-overview mozhno-tab">
@@ -65,6 +93,8 @@ export function AccountsScreen({source,saved}:{source:Source|null; saved?:LivePo
             </ul>
           </section>
     {detail && <TabSheet title={detail.title} close={()=>setDetail(undefined)}><p>{detail.body}</p></TabSheet>}
+    {created && <div role="status" className="goal-toast"><span>{failed?"Не удалось отменить создание":"Кармашек «"+created.name+"» создан"}</span>
+      <button disabled={busy} onClick={failed?()=>show(undefined):undo}>{failed?"Закрыть":"Отменить"}</button></div>}
     <MozhnoNavigation current="/?view=accounts" />
   </main>;
 }

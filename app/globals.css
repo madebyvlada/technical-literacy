@@ -2,6 +2,7 @@
 @import "./styles/tokens.css";
 @import "./styles/kei.css";
 @import "./styles/tabs.css";
+@import "./styles/goals.css";
 
 /* Compatibility names for the starter. Product components use the source names. */
 @theme inline {

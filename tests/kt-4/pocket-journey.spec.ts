@@ -34,7 +34,7 @@ test("клиент сохраняет свой кармашек, а другой
     await page.getByLabel("Название", { exact: true }).fill(name);
     await page.getByLabel("Сколько нужно, ₽", { exact: true }).fill("-500");
     const create = page.getByRole("button", { name: "Создать кармашек", exact: true });
-    await create.click();
+    await expect(create).toBeDisabled();
     await expect(page.getByText("Введи целую сумму", { exact: false })).toBeVisible();
     const beforeCreate = await api.from("pockets").select("id").eq("name", name);
     expect(beforeCreate.error).toBeNull();
@@ -49,6 +49,7 @@ test("клиент сохраняет свой кармашек, а другой
     expect(created.status()).toBe(201);
     ownPocketId = (await created.json()).id;
     expect(ownPocketId).toBeTruthy();
+    await page.getByRole("link", {name:new RegExp(name)}).click();
     await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
     const detailUrl = page.url();
     await page.reload();
@@ -70,6 +71,8 @@ test("клиент сохраняет свой кармашек, а другой
       await secondContext.close();
     }
 
+    await page.getByRole("link",{name:"Назад к счетам"}).click();
+    await page.getByRole("link",{name:"Ещё"}).click();
     await page.getByRole("button", { name: "Выйти", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Вход в «Можно»" })).toBeVisible();
   } finally {

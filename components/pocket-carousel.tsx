@@ -1,4 +1,5 @@
 "use client";
+import {readStyle,symbolPath} from "@/lib/pocket-symbols";
 
 import Link from "next/link";
 import { useRef, useState } from "react";
@@ -42,8 +43,9 @@ export function PocketCarousel({ pockets, onSelect }: { pockets: readonly Accoun
             inert={index !== pageIndex}
           >
             {pocketsOnPage.map(pocket => {
+              const style=pocket.saved ? readStyle(pocket.id) : undefined;
               const card = <PocketCard name={pocket.name} amount={formatRubles(pocket.amountRubles)}
-                meta={pocket.meta} icon={pocket.saved ? "/accounts/plan.svg" : `/accounts/${pocket.id}.svg`} />;
+                meta={pocket.meta} color={style?.color} icon={style ? symbolPath(style.symbol) : `/accounts/${pocket.id}.svg`} />;
               return <li key={pocket.id}>
                 {onSelect && !pocket.saved
                   ? <button className="pocket-link mozhno-row-button" onClick={()=>onSelect(pocket)}>{card}</button>

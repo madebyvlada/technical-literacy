@@ -1,5 +1,7 @@
 "use client";
 
+import {Appearance, SymbolIcon} from "./pocket-appearance";
+import {initial,readStyle,saveStyle} from "@/lib/pocket-symbols";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { type FormEvent, useEffect, useState } from "react";
@@ -142,10 +144,22 @@ function AuthenticatedPockets({ client, userId, screen, id, source }: {
       onExit={signOut} exiting={signingOut} exitError={signOutError} />;
   }
   if (isClient && screen==="list" && load.kind==="ready") {
-    return <AccountsScreen source={source} saved={load.pockets}/>;
+    return <AccountsScreen source={source} saved={load.pockets} client={client}/>;
   }
   const pocket = load.kind === "ready" ? load.pockets[0] : undefined;
 
+  if(load.kind==="loading") return <main className="accounts-page"><p role="status">Загружаем данные…</p></main>;
+  if(isClient && (screen==="new" || (screen==="edit" && pocket))){
+    return <main className="accounts-page pocket-form goal-editor"><PocketForm client={client} pocket={pocket}/></main>;
+  }
+  if(isClient && screen==="detail" && pocket){
+    return <main className="accounts-page goal-detail">
+      <nav><Link className="goal-back" aria-label="Назад к счетам" href="/?view=accounts"><img src="/mozhno/item-chevron.svg" alt=""/></Link>
+        <Link aria-label="Настройки кармашка" href={"/pockets/"+pocket.id+"/settings"}>⚙</Link></nav>
+      <h1 className="type-title-l">{pocket.name}<SymbolIcon value={readStyle(pocket.id)}/></h1>
+      <PocketSummary pocket={pocket} client={client} allowEdit/>
+    </main>;
+  }
   return <main className="accounts-page">
     <header className="accounts-page__header">
       {screen !== "list" && <Link href={isClient ? "/?view=accounts" : "/"}>Назад к счетам</Link>}
@@ -160,7 +174,7 @@ function AuthenticatedPockets({ client, userId, screen, id, source }: {
       <MozhnoButton variant="text" onClick={signOut} disabled={signingOut}>Выйти</MozhnoButton>
       {signOutError && <p role="alert">{signOutError}</p>}
     </header>
-    {load.kind === "loading" && <p role="status">Загружаем данные…</p>}
+
     {load.kind === "error" && <section className="product-panel accounts-page__header">
       <h2 className="type-title-s">Не удалось загрузить кармашки</h2>
       <p role="alert">Проверь подключение и повтори загрузку.</p>
@@ -191,6 +205,11 @@ function AuthenticatedPockets({ client, userId, screen, id, source }: {
   </main>;
 }
 
+function installments(sum:number){
+  if(sum===1) return "Из зарплаты 1 ₽";
+  return sum%2 ? "С двух зарплат "+formatRubles(Math.ceil(sum/2))+" и "+formatRubles(Math.floor(sum/2)) : "С двух зарплат по "+formatRubles(sum/2);
+}
+
 function PocketSummary({ pocket, allowEdit, client }: { client: PocketClient; pocket: LivePocket; allowEdit: boolean }) {
   return <>
     <section className="product-panel accounts-page__header" aria-label="Баланс">
@@ -200,6 +219,7 @@ function PocketSummary({ pocket, allowEdit, client }: { client: PocketClient; po
     <section className="product-panel accounts-page__header">
       <h2 className="type-title-s">Цель</h2>
       <p>{formatRubles(pocket.target_rubles)}</p>
+      {allowEdit && pocket.target_rubles>pocket.amount_rubles && <p>{readStyle(pocket.id).split?installments(pocket.target_rubles-pocket.amount_rubles):"Сразу из «Свободно»"}</p>}
       {pocket.target_date && <p className="type-caption accounts-page__note">
         К <time dateTime={pocket.target_date}>{new Intl.DateTimeFormat("ru", {
           dateStyle: "long", timeZone: "UTC",
@@ -207,9 +227,6 @@ function PocketSummary({ pocket, allowEdit, client }: { client: PocketClient; po
       </p>}
     </section>
     {allowEdit && <PocketProgress client={client} amount={pocket.amount_rubles} target={pocket.target_rubles} />}
-    {allowEdit && <Link className="mozhno-button" data-variant="on-app" data-size="l" href={`/pockets/${pocket.id}/settings`}>
-      Настройки кармашка
-    </Link>}
   </>;
 }
 
@@ -221,6 +238,11 @@ function PocketForm({ client, pocket }: { client: PocketClient; pocket?: LivePoc
   const [attempted, setAttempted] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [typing,setTyping]=useState(false);
+  const [appearance,setAppearance]=useState(false);
+  const [style,setStyle]=useState(()=>pocket?readStyle(pocket.id):initial);
+  const [words,setWords]=useState(false);
+  const [message,setMessage]=useState("");
   const [confirmDelete, setConfirmDelete] = useState(false);
   const { values, errors } = pocketFormFields(name, target, date, pocket?.target_date);
 
@@ -239,7 +261,9 @@ function PocketForm({ client, pocket }: { client: PocketClient; pocket?: LivePoc
         setError("Не удалось сохранить кармашек. Проверь данные и попробуй ещё раз.");
         return;
       }
-      router.replace(`/pockets/${result.data.id}`);
+      saveStyle(result.data.id,style);
+      if(!pocket) try {sessionStorage.setItem("goal-created",result.data.id)} catch {}
+      router.replace(pocket ? `/pockets/${result.data.id}` : "/?view=accounts");
     } catch {
       setError("Не удалось сохранить кармашек. Проверь подключение и попробуй ещё раз.");
     } finally {
@@ -257,6 +281,7 @@ function PocketForm({ client, pocket }: { client: PocketClient; pocket?: LivePoc
         setError("Не удалось удалить кармашек. Вернись к счетам и обнови список.");
         return;
       }
+      saveStyle(pocket.id);
       router.replace("/?view=accounts");
     } catch {
       setError("Не удалось удалить кармашек. Проверь подключение и попробуй ещё раз.");
@@ -265,12 +290,48 @@ function PocketForm({ client, pocket }: { client: PocketClient; pocket?: LivePoc
     }
   }
 
+  const invalid=Object.values(errors).some(Boolean);
+  const remaining=Math.max(0,Number(target)-(pocket?.amount_rubles??0));
+  const filled=!invalid && !pocket;
+  if(appearance) return <Appearance value={style} name={name} amount={formatRubles(pocket?.amount_rubles??0)}
+    close={next=>{if(next)setStyle(next);setAppearance(false)}}/>;
+  if(words) return <>
+    <button className="goal-back" onClick={()=>{setWords(false);setError("")}}>Назад</button>
+    <h1 className="type-title-l">Расскажи Кэи о цели</h1>
+    <p>Напиши название и сумму через пробел. Дату можно выбрать на следующем шаге.</p>
+    <Field label="На что откладываем?" placeholder="Концерт 4 500 ₽" value={message} onChange={e=>setMessage(e.target.value)}/>
+    <MozhnoButton onClick={()=>{
+      const match=message.trim().match(/^(.+?)\s+(\d[\d\s]*)\s*₽?$/);
+      if(!match){setError("Напиши, например, «Концерт 4 500 ₽».");return}
+      setName(match[1]);setTarget(match[2].replace(/\s/g,""));
+      if(/концерт/i.test(match[1])) setStyle({...style,symbol:"music",color:"#875af3"});
+      setError("");setWords(false);
+    }}>Заполнить поля</MozhnoButton>
+    {error && <p role="alert">{error}</p>}
+  </>;
   return <>
+    <Link className="goal-back" aria-label={pocket?"Назад к кармашку":"Назад к счетам"} href={pocket?"/pockets/"+pocket.id:"/?view=accounts"}><img src="/mozhno/item-chevron.svg" alt=""/></Link>
+    <header className="pocket-form__heading">
+      <h1 className="type-title-l">{pocket?"Настройки кармашка":"Новый кармашек"}</h1>
+      {!pocket&&!filled&&<p className="accounts-page__note">На что откладываем? Заполни поля или просто напиши мне словами, остальное посчитаю.</p>}
+    </header>
+    {!pocket&&!filled&&<div className="goal-ideas">{["Подарок","Поездка","Техника","Подушка","Просто копить"].map((item,i)=>
+      <button key={item} onClick={()=>{setName(item);setStyle({...style,symbol:["heart","suitcase","laptop","star","coins"][i]})}}>{item}</button>)}</div>}
     <form className="pocket-form__fields" onSubmit={save} noValidate>
-      <Field id="live-pocket-name" label="Название" value={name} onChange={(event) => setName(event.target.value)} error={attempted ? errors.name : undefined} />
-      <Field id="live-pocket-target" label="Сколько нужно, ₽" value={target} inputMode="numeric" onChange={(event) => setTarget(event.target.value)} error={attempted ? errors.target : undefined} />
-      <Field id="live-pocket-date" label="К какой дате (необязательно)" value={date} type="date" onChange={(event) => setDate(event.target.value)} error={attempted ? errors.date : undefined} />
-      <MozhnoButton type="submit" size="l" disabled={busy || confirmDelete}>{pocket ? "Сохранить" : "Создать кармашек"}</MozhnoButton>
+      <Field label="Название" placeholder="Например, концерт" value={name} onChange={e=>setName(e.target.value)} error={attempted||name?errors.name:undefined}/>
+      <button type="button" className="goal-row" onClick={()=>setAppearance(true)}><SymbolIcon value={style}/><span>Иконка и цвет<small>Выбрать оформление</small></span></button>
+      <Field label="Сколько нужно, ₽" placeholder="0 ₽" onFocus={()=>setTyping(true)} onBlur={()=>setTyping(false)} value={!typing && target && !errors.target ? formatRubles(Number(target)) : target} inputMode="numeric" onChange={e=>setTarget(e.target.value.replace(/[ ₽\u00a0]/g,""))} error={attempted||target?errors.target:undefined}/>
+      <div className="goal-date" data-caption={date?new Intl.DateTimeFormat("ru",{day:"numeric",month:"long",year:"numeric",timeZone:"UTC"}).format(new Date(date)):"Не обязательно"}><Field label="К какой дате" value={date} type="date" onChange={e=>setDate(e.target.value)} error={errors.date}/></div>
+      {!invalid&&remaining>0&&<fieldset className="goal-plan">
+        <legend className="type-title-s">Откуда класть</legend>
+        {[true,false].map(split=><label key={String(split)}>
+          <input type="radio" name="strategy" checked={style.split===split} onChange={()=>setStyle({...style,split})}/>
+          <span>{split?installments(remaining):"Сразу из «Свободно»"}<small>{split?"Разделить остаток цели на две части":"Отложить "+formatRubles(remaining)+" за один раз"}</small></span>
+        </label>)}
+        <small>Это план. Деньги автоматически не спишутся.</small>
+      </fieldset>}
+      <MozhnoButton type="submit" size="l" disabled={busy || confirmDelete || invalid}>{busy?"Сохраняю…":pocket?"Сохранить":"Создать кармашек"}</MozhnoButton>
+      {!pocket&&!filled&&<MozhnoButton variant="text" onClick={()=>{setError("");setWords(true)}}>Рассказать Кэи словами</MozhnoButton>}
     </form>
     {pocket?.amount_rubles === 0 && (confirmDelete
       ? <section className="product-panel accounts-page__header" aria-label="Удаление кармашка">
