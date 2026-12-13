@@ -25,7 +25,7 @@ test("клиент сохраняет свой кармашек, а другой
   let ownPocketId: string | undefined;
 
   try {
-    await page.goto("/");
+    await page.goto("/?view=accounts");
     await signIn(page, account);
     await expect(page.getByRole("heading", { name: "Счета" })).toBeVisible();
     await expect(page.getByText("Кармашков пока нет")).toBeVisible();

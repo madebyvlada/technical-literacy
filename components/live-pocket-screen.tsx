@@ -1,8 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { type FormEvent, useEffect, useState } from "react";
+import { KeiFlow, PlanBalances } from "./kei-flow";
+import { MozhnoNavigation } from "./mozhno-navigation";
+import { isSource, type Source } from "@/lib/kei-purchase";
 import { PocketCard } from "@/components/pocket-card";
 import { PocketProgress } from "@/components/pocket-progress";
 import { EmptyNote, Field, MozhnoButton } from "@/components/ui/mozhno-controls";
@@ -15,11 +18,14 @@ type LoadState = { kind: "loading" } | { kind: "error" } | ({ kind: "ready" } & 
 
 export function LivePocketScreen({ screen, id }: { screen: Screen; id?: string }) {
   const [client] = useState(createPocketClient);
+  const [source, setSource] = useState<Source | null>(null);
   const [userId, setUserId] = useState<string | null | undefined>(undefined);
 
   useEffect(() => {
     if (!client) return;
     const { data: { subscription } } = client.auth.onAuthStateChange((_event, session) => {
+      const saved = session?.user.user_metadata?.kei_shoes_v1;
+      setSource(isSource(saved) ? saved : null);
       setUserId(session?.user.id ?? null);
     });
     return () => subscription.unsubscribe();
@@ -33,7 +39,7 @@ export function LivePocketScreen({ screen, id }: { screen: Screen; id?: string }
   if (userId === undefined) return <main className="accounts-page"><p role="status">Проверяем вход…</p></main>;
   if (!userId) return <SignIn client={client} />;
 
-  return <AuthenticatedPockets key={JSON.stringify([userId, screen, id])} client={client} userId={userId} screen={screen} id={id} />;
+  return <AuthenticatedPockets source={source} key={JSON.stringify([userId, screen, id])} client={client} userId={userId} screen={screen} id={id} />;
 }
 
 function SignIn({ client }: { client: PocketClient }) {
@@ -76,12 +82,14 @@ function SignIn({ client }: { client: PocketClient }) {
   </main>;
 }
 
-function AuthenticatedPockets({ client, userId, screen, id }: {
+function AuthenticatedPockets({ client, userId, screen, id, source }: {
+  source: Source | null;
   client: PocketClient;
   userId: string;
   screen: Screen;
   id?: string;
 }) {
+  const view = useSearchParams().get("view");
   const [load, setLoad] = useState<LoadState>({ kind: "loading" });
   const [attempt, setAttempt] = useState(0);
   const [signingOut, setSigningOut] = useState(false);
@@ -129,11 +137,15 @@ function AuthenticatedPockets({ client, userId, screen, id }: {
   }
 
   const isClient = load.kind === "ready" && load.role === "client";
+  if (isClient && screen === "list" && view !== "accounts") {
+    return <KeiFlow key={view} view={view} client={client} source={source}
+      onExit={signOut} exiting={signingOut} exitError={signOutError} />;
+  }
   const pocket = load.kind === "ready" ? load.pockets[0] : undefined;
 
   return <main className="accounts-page">
     <header className="accounts-page__header">
-      {screen !== "list" && <Link href="/">Назад к счетам</Link>}
+      {screen !== "list" && <Link href={isClient ? "/?view=accounts" : "/"}>Назад к счетам</Link>}
       <h1 className="type-title-l">{
         screen === "list" ? (load.kind === "ready" && load.role === "admin" ? "Все учебные кармашки" : "Счета")
           : screen === "new" ? "Новый кармашек"
@@ -155,6 +167,8 @@ function AuthenticatedPockets({ client, userId, screen, id }: {
       }}>Повторить</MozhnoButton>
     </section>}
     {load.kind === "ready" && screen === "list" && <>
+      {isClient && <MozhnoNavigation current="/?view=accounts" />}
+      {isClient && <PlanBalances source={source}/>}
       {isClient && <Link href="/pockets/new" className="mozhno-button" data-variant="primary" data-size="l">Новый кармашек</Link>}
       {load.pockets.length === 0 ? <section className="product-panel">
         <EmptyNote title="Кармашков пока нет">
@@ -243,7 +257,7 @@ function PocketForm({ client, pocket }: { client: PocketClient; pocket?: LivePoc
         setError("Не удалось удалить кармашек. Вернись к счетам и обнови список.");
         return;
       }
-      router.replace("/");
+      router.replace("/?view=accounts");
     } catch {
       setError("Не удалось удалить кармашек. Проверь подключение и попробуй ещё раз.");
     } finally {

@@ -9,20 +9,30 @@ const authBase='https://defense-demo.example.test'
 const owners={client:randomUUID(),admin:randomUUID()}
 const rows=new Map()
 function installFixture(context, initialRole){
-  let role=initialRole
+  let role=initialRole, user, writes=0
   return context.route(authBase+'/**',async route=>{
     const url=new URL(route.request().url())
     const request=route.request()
     const reply=(value,status=200)=>route.fulfill({status,json:value,headers:{'Access-Control-Allow-Origin':base}})
     if(request.method()==='OPTIONS') return route.fulfill({status:204,headers:{
-      'Access-Control-Allow-Origin':base,'Access-Control-Allow-Methods':'GET,POST,PATCH,DELETE,OPTIONS',
+      'Access-Control-Allow-Origin':base,'Access-Control-Allow-Methods':'GET,POST,PUT,PATCH,DELETE,OPTIONS',
       'Access-Control-Allow-Headers':request.headers()['access-control-request-headers']??'*',
     }})
     if(url.pathname==='/auth/v1/token'){
       const input=request.postDataJSON()
       role=input.email.startsWith('admin.')?'admin':'client'
-      const user={id:owners[role],aud:'authenticated',role:'authenticated',app_metadata:{},user_metadata:{}}
+      user={id:owners[role],aud:'authenticated',role:'authenticated',app_metadata:{},user_metadata:{}}
       return reply({access_token:randomUUID(),refresh_token:randomUUID(),token_type:'bearer',expires_in:3600,user})
+    }
+    if(url.pathname==='/auth/v1/user'){
+      if(request.method()==='PUT'){
+        const data=request.postDataJSON().data
+        assert.equal(role,'client')
+        assert.deepEqual(Object.keys(data),['kei_shoes_v1'])
+        if(++writes===1) return reply({message:'fixture denial'},403)
+        user.user_metadata=data
+      }
+      return reply(user)
     }
     if(url.pathname==='/auth/v1/logout') return route.fulfill({status:204,headers:{'Access-Control-Allow-Origin':base}})
     if(url.pathname==='/rest/v1/profiles') return reply({role})
@@ -69,6 +79,60 @@ async function main(){
     console.log(responses.join('\n'))
     console.log('HTTP fixture: 10/10; invalid stage: 400')
     const {context:clientContext,p:client}=await signIn(b,'client')
+    await client.setViewportSize({width:393,height:852})
+    const tap=name=>client.getByRole('button',{name,exact:true}).click()
+    const nav=name=>client.getByRole('link',{name,exact:true}).click()
+    const shot=async name=>{
+      await client.evaluate(async()=>{
+        await document.fonts.ready
+        await Promise.all([...document.images].map(img=>img.decode()))
+      })
+      assert.equal(await client.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true)
+      await client.screenshot({path:path.join(out,name+'.png'),fullPage:true})
+    }
+    await expect(client.getByText('Сегодня можно',{exact:true})).toBeVisible()
+    await shot('01-home')
+    await client.setViewportSize({width:320,height:780})
+    await shot('home-320')
+    await client.setViewportSize({width:393,height:852})
+    await tap('Можно мне…?')
+    await shot('02-chat')
+    await tap('Не сейчас')
+    await tap('На главную')
+    await tap('Можно мне…?')
+    await tap('Почему можно?')
+    await expect(client.getByText(/Учебная заглушка/)).toBeVisible()
+    await tap('Беру')
+    await shot('03-take')
+    await tap('Оплатить телефоном')
+    await shot('04-confirm')
+    await tap('Списать иначе')
+    await shot('05-sources')
+    await tap('Готово')
+    await tap('Готово')
+    await expect(client.getByRole('alert').filter({hasText:'Не удалось сохранить'})).toBeVisible()
+    await tap('Готово')
+    await expect(client.getByText('Записала кроссовки')).toBeVisible()
+    await client.reload()
+    await expect(client.getByText('Записала кроссовки')).toBeVisible()
+    await expect(client.getByLabel('Сегодня можно')).toContainText('1 000')
+    await shot('06-after')
+    await tap('Списать иначе')
+    await client.getByText('Всё из «Свободно»').click()
+    await tap('Готово')
+    await tap('Готово')
+    await expect(client.getByLabel('Сегодня можно')).toContainText('870')
+    await nav('История')
+    await expect(client.getByText('Записала кроссовки')).toHaveCount(1)
+    await shot('07-history')
+    await nav('Счета')
+    await expect(client.getByText(/13\s*000\s*₽/)).toBeVisible()
+    await nav('Ещё')
+    await tap('Начать учебную покупку заново')
+    await expect(client.getByText('Начать учебную покупку заново')).toHaveCount(0)
+    await nav('Кэи')
+    await expect(client.getByLabel('Сегодня можно')).toContainText('1 200')
+    await nav('Счета')
     await expect(client.getByRole('heading',{name:'Счета'})).toBeVisible()
     await client.getByRole('link',{name:'Новый кармашек'}).click()
     await client.getByLabel('Название').fill('Учебная поездка')

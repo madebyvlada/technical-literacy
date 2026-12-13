@@ -1,0 +1,162 @@
+.kei-chat__header { display: flex; gap: var(--gap-inline); align-items: center; }
+.kei-chat__message { align-self: flex-end; background: var(--color-bg-control); padding: var(--padding-card); border-radius: var(--radius-l); overflow-wrap: anywhere; }
+.type-body-m-regular {
+  font-size: var(--type-body-m-regular-size);
+  line-height: var(--type-body-m-regular-line-height);
+  font-weight: var(--type-body-m-regular-weight);
+  letter-spacing: var(--type-body-m-regular-tracking);
+}
+
+.type-label-m {
+  font-size: var(--type-label-m-size);
+  line-height: var(--type-label-m-line-height);
+  font-weight: var(--type-label-m-weight);
+  letter-spacing: var(--type-label-m-tracking);
+}
+.accounts-nav a[data-kei] { padding-inline: var(--padding-compact) var(--padding-control); }
+@media (min-width: 375px) {
+  .accounts-nav a:not([data-kei]) { min-width: calc(var(--size-tab) + var(--gap-tight)); }
+}
+.kei-today { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--gap-item); box-shadow: var(--shadow-pocket-card); }
+.kei-today > img { flex: none; max-inline-size: 29%; }
+.kei-today__content { display: grid; min-width: 0; gap: calc(var(--gap-item) + var(--gap-tight)); }
+.kei-today__content > div:first-child { display: grid; gap: var(--gap-tight); }
+.kei-today .type-display-currency { color: var(--color-text-tertiary); }
+.kei-today__dots { display: flex; align-items: center; gap: var(--gap-inline); }
+.kei-today__dots i { width: var(--size-indicator); height: var(--size-indicator); background: var(--color-indicator-inactive); border-radius: var(--radius-full); }
+.kei-today__dots i:first-child { width: calc(var(--size-indicator) + var(--gap-part)); background: var(--color-indicator-active); }
+.kei-feed { display: grid; gap: var(--gap-part); }
+.kei-feed__cards { display: grid; gap: var(--gap-item); }
+.kei-feed__card { display: grid; justify-items: start; gap: var(--gap-part); box-shadow: var(--shadow-pocket-card); }
+.kei-feed__card-body { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--gap-item); }
+.kei-feed__card-body > div { display: grid; gap: var(--gap-tight); }
+.kei-feed__amount { white-space: nowrap; }
+.kei-dock { display: grid; gap: var(--gap-inline); margin-top: auto; min-width: 0; }
+.kei-dock__hints { display: flex; gap: var(--gap-inline); overflow-x: auto; scrollbar-width: none; }
+.kei-dock__hints > a { flex: none; white-space: nowrap; }
+
+
+.kei-chat {
+  gap: var(--gap-item);
+  padding-block: var(--padding-compact) calc(var(--padding-screen) + env(safe-area-inset-bottom));
+}
+.kei-chat__header { min-height: var(--size-control-l); }
+.kei-chat__identity { flex: 1; }
+.kei-chat__available {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--size-control);
+  border-radius: var(--radius-full);
+  padding-inline: var(--padding-control);
+  background: var(--color-bg-surface);
+  white-space: nowrap;
+}
+.kei-chat .kei-chat__message {
+  padding: var(--padding-row) var(--padding-card);
+  background: var(--color-bg-inverse);
+  color: var(--color-icon-inverse);
+  border-radius: var(--radius-full);
+  font-weight: var(--type-body-m-regular-weight);
+}
+.kei-chat__reply {
+  display: grid;
+  gap: var(--gap-part);
+  box-shadow: var(--shadow-pocket-card);
+}
+.kei-chat__options {
+  padding: var(--padding-row);
+  border-radius: var(--radius-s);
+  background: var(--color-bg-app);
+  display: grid;
+  gap: var(--gap-inline);
+}
+.kei-chat__options > div { display: grid; gap: var(--gap-tight); }
+.kei-chat__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gap-inline); }
+.kei-chat__actions button { flex: none; font-weight: var(--type-body-m-weight); }
+.kei-chat__actions [data-variant="text"] { padding-inline: 0; }
+.kei-chat__reply > a { justify-self: start; }
+.kei-dock__hints > button { flex: none; white-space: nowrap; }
+.message-composer {
+  display: flex;
+  align-items: center;
+  min-height: var(--size-control-l);
+  gap: var(--gap-inline);
+  padding-inline: var(--padding-control) var(--padding-compact);
+  border-radius: var(--radius-m);
+  background: var(--field-bg);
+  box-shadow: var(--shadow-pocket-card);
+}
+.message-composer input {
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  outline: 0;
+  background: transparent;
+  font-weight: var(--type-body-m-regular-weight);
+}
+.message-composer input::placeholder { color: var(--color-text-secondary); }
+.message-composer:focus-within { box-shadow: 0 1px 2px var(--color-shadow-near), 0 4px 12px var(--color-shadow-far); }
+.message-composer button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--size-control);
+  height: var(--size-control);
+  border-radius: var(--radius-full);
+  background: var(--color-bg-inverse);
+  color: var(--color-icon-inverse);
+}
+.message-composer button:disabled { background: var(--color-bg-control); color: var(--color-text-secondary); }
+.message-composer button:focus-visible { outline: 2px solid var(--color-text-primary); outline-offset: 2px; }
+.message-composer__arrow { position: relative; width: var(--size-icon-s); height: var(--size-icon-s); }
+.message-composer__arrow::before,
+.message-composer__arrow::after { content: ""; position: absolute; left: 50%; }
+.message-composer__arrow::before { width: 8px; height: 8px; top: 2px; border-top: 2px solid; border-left: 2px solid; transform: translateX(-50%) rotate(45deg); }
+.message-composer__arrow::after { width: 2px; height: 12px; top: 2px; background: currentColor; transform: translateX(-50%); }
+.kei-home { padding-top: var(--padding-screen); }
+.accounts-nav a[aria-current="page"] { color: var(--color-icon-inverse); }
+.kei-dock .message-composer input { flex: 1; }
+.kei-sheet { margin: auto auto 0; width: min(100%,393px); border: 0; border-radius: 32px 32px 0 0; padding: 12px 16px 30px; background: white; color: inherit; }
+.kei-sheet::backdrop { background: rgb(0 0 0 / 36%); }
+.kei-sheet::before { content:""; display:block; width:36px; height:4px; background:#bbb; margin:0 auto 20px; border-radius:8px; }
+.kei-stack { display:grid; gap:16px; }
+.kei-source { display:flex; gap:12px; align-items:flex-start; cursor:pointer; padding:8px 0; }
+.kei-source input { width:20px; height:20px; flex:none; accent-color:black; }
+.kei-sheet footer { display:flex; gap:8px; }
+.kei-sheet footer button { flex: 1; }
+.kei-row { display:flex; justify-content:space-between; align-items:center; gap:10px; text-align:left; }
+.kei-chat .kei-chat__message { max-width:100%; border-radius:24px; }
+.kei-chat .kei-dock { padding-bottom:12px; }
+.kei-chat .kei-dock__hints button, .kei-home .kei-dock__hints button { flex-shrink:0; }
+.kei-feed__card-body > div { min-width:0; }
+.kei-chat__reply { min-width:0; }
+.kei-chat .kei-chat__actions button { padding-inline:12px; }
+.kei-chat .kei-chat__actions button[data-variant=text] { padding-inline:0; }
+.accounts-page.kei-chat { gap:16px; padding-block:16px calc(16px + env(safe-area-inset-bottom)); }
+.kei-feed .accounts-section-header a { display:flex; align-items:center; gap:4px; color:var(--color-text-secondary); font-size:13px; }
+.kei-sheet footer .mozhno-button[data-size="l"] { padding-inline:8px; font-size:16px; }
+.kei-feed .kei-feed__card { padding-block:18px; }
+.kei-feed .kei-feed__card .mozhno-button { min-height:36px; font-size:14px; }
+.kei-chat__options p { text-wrap:pretty; }
+.kei-chat__options button + button { border-top:1px solid var(--color-border-divider); padding-top:10px; }
+.kei-feed__card-body .kei-feed__amount { font-size:14px; }
+.kei-dock .message-composer { border-radius:var(--radius-full); }
+.kei-chat__actions .mozhno-button { font-weight:600; }
+.kei-row strong { white-space:nowrap; }
+.kei-source strong { font-weight:600; }
+.kei-chat .kei-chat__header > img { width:32px; }
+.kei-plan .kei-row { gap:8px; }
+.kei-plan .kei-row + .kei-row { border-top:1px solid var(--color-border-divider); padding-top:10px; }
+@media(max-width:359px){
+  .kei-sheet footer .mozhno-button[data-size="l"] { font-size:14px; }
+  .kei-home .type-display-amount { font-size:40px; }
+  .kei-home .kei-today__content .type-body-m { font-size:13px; }
+  .kei-row { font-size:14px; }
+}
+.accounts-page.kei-home { gap:24px; padding-block:16px calc(18px + env(safe-area-inset-bottom)); }
+.kei-home .accounts-nav { position:static; transform:none; width:100%; margin-top:-12px; }
+.kei-home .kei-dock { flex-shrink:0; }
+.kei-chat .kei-chat__options { text-wrap:pretty; }
+.kei-home .kei-feed__card { padding-block:var(--padding-card); }
+.kei-home .kei-today { min-height:160px; }
+.kei-feed__card-body .kei-feed__amount { font-variant-numeric:tabular-nums; }

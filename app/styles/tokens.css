@@ -102,3 +102,18 @@
   --type-body-l-line-height: 24px;
   --type-body-l-tracking: -0.2px;
 }
+:root {
+  --type-display-l-tracking: -0.8px;
+  --type-display-l-size: 36px;
+  --type-display-l-weight: 600;
+  --type-display-l-line-height: 40px;
+  --type-body-l-weight: 400;
+  --type-body-m-regular-tracking: 0px;
+  --type-body-m-regular-size: 15px;
+  --type-body-m-regular-weight: 400;
+  --type-body-m-regular-line-height: 20px;
+  --type-label-m-tracking: 0px;
+  --type-label-m-size: 13px;
+  --type-label-m-weight: 600;
+  --type-label-m-line-height: 18px;
+}

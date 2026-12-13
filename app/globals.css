@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "./styles/tokens.css";
+@import "./styles/kei.css";
 
 /* Compatibility names for the starter. Product components use the source names. */
 @theme inline {
