@@ -30,7 +30,7 @@ export type GigaChatResult =
       status?: number;
     };
 
-export function createGigaChatProgressClient(authKey: string, request: typeof fetch = fetch) {
+export function createGigaChatProgressClient(authKey: string, request: typeof fetch = fetch, checkBudget?: (payload: unknown) => boolean) {
   let token: { value: string; expiresAt: number } | undefined;
 
   return async function explain(stage: keyof typeof evaluationInputs, signal = AbortSignal.timeout(6000)): Promise<GigaChatResult> {
@@ -63,6 +63,12 @@ export function createGigaChatProgressClient(authKey: string, request: typeof fe
       }
 
       phase = "chat";
+      if (checkBudget) {
+        const balance = await request("https://api.giga.chat/v1/balance", {
+          method: "GET", headers: { Authorization: `Bearer ${token.value}` }, redirect: "error", signal,
+        });
+        if (!balance.ok || !checkBudget(await balance.json())) return { kind: "chat", phase, status: 429 };
+      }
       const response = await request("https://api.giga.chat/v1/chat/completions", {
         method: "POST",
         headers: {

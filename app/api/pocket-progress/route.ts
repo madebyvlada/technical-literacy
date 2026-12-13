@@ -3,20 +3,21 @@ import { isProgressStage } from "@/lib/pocket-progress";
 import { explainProgress } from "@/lib/pocket-progress-provider";
 
 import { createPocketClient } from "@/lib/live-pockets";
-import { createProgressGate } from "@/lib/progress-access";
+import { serverTransport } from "@/lib/gigachat-server";
+import { createProgressGate, withinDemoBudget } from "@/lib/progress-access";
 
 const gate = createProgressGate();
 const localDevelopment = process.env.NODE_ENV === "development" && !process.env.VERCEL;
-const preview = process.env.VERCEL_ENV === "preview" && process.env.LLM_MODE === "gigachat";
-const gigaChatKey = localDevelopment || preview
+const hosted = (process.env.VERCEL_ENV === "preview" || process.env.VERCEL_ENV === "production") && process.env.LLM_MODE === "gigachat";
+const gigaChatKey = localDevelopment || hosted
   ? process.env.GIGACHAT_AUTH_KEY?.trim() : undefined;
-const gigachat = gigaChatKey ? createGigaChatProgressClient(gigaChatKey) : undefined;
+const gigachat = gigaChatKey ? createGigaChatProgressClient(gigaChatKey, hosted ? serverTransport : fetch, hosted ? withinDemoBudget : undefined) : undefined;
 
 export async function POST(request: Request) {
   const stage = new URL(request.url).searchParams.get("stage");
   if (stage !== "shoes" && !isProgressStage(stage)) return Response.json({ error: "invalid_stage" }, { status: 400 });
 
-  if (preview && gigachat) {
+  if (hosted && gigachat) {
     const allowed = await gate(request.headers.get("authorization"), process.env.DEMO_CLIENT_ID,
       async token => (await createPocketClient()?.auth.getUser(token))?.data.user?.id);
     if (!allowed) return Response.json({ error: "unavailable" }, { status: 403 });
@@ -37,7 +38,7 @@ export async function POST(request: Request) {
       reason: !result ? "disabled" : result.kind === "timeout" ? "timeout" : "unavailable" }, { headers });
   }
   return Response.json(await explainProgress(stage, {
-    mode: localDevelopment || preview ? process.env.LLM_MODE : undefined,
+    mode: localDevelopment || hosted ? process.env.LLM_MODE : undefined,
     key: process.env.OPENAI_API_KEY,
     model: process.env.OPENAI_MODEL,
     gigachat,

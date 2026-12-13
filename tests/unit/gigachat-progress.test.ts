@@ -96,3 +96,11 @@ it.each([
     expect(result.text).not.toBe(text);
   }
 });
+
+it("does not start a generation if the quota check declines", async()=>{
+  const request=vi.fn<typeof fetch>().mockResolvedValueOnce(token()).mockResolvedValueOnce(Response.json({balance:[]}));
+  const run=createGigaChatProgressClient("test",request,()=>false);
+  expect(await run("halfway")).toMatchObject({status:429});
+  expect(request).toHaveBeenCalledTimes(2);
+  expect(request.mock.calls[1][0]).toBe("https://api.giga.chat/v1/balance");
+});
