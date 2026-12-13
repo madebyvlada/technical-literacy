@@ -1,3 +1,4 @@
+import {keiPrompt} from "./kei-explanation";
 import {situations, isSituation, type Situation} from "./kei-chat";
 import { randomUUID } from "node:crypto";
 import type { ProgressStage } from "./pocket-progress";
@@ -83,9 +84,8 @@ export function createGigaChatProgressClient(authKey: string, request: typeof fe
         body: JSON.stringify({
           model: gigaChatModel,
           messages: [
-            { role: "system", content: isSituation(stage) ? "Ты Кэи. Продолжи разговор по последней ситуации одним коротким предложением по-русски. Предыдущий контекст нужен только для связности. Обращайся на ты, спокойно, без оценки трат. Передай только факты входа, не добавляй суммы, числа, команды, новые обстоятельства или обещания действий." : stage === "shoes" ? "Одним коротким предложением объясни по-русски, какие резервы сохранены и как изменится дневной остаток. Без чисел, рекомендаций и новых фактов." : progressInstructions },
-            ...(isSituation(stage)&&prior&&isSituation(prior)?[{role:"user",content:"Предыдущий контекст: "+situations[prior]}]:[]),
-            { role: "user", content: evaluationInputs[stage] },
+            { role: "system", content: isSituation(stage) ? "Ты редактор диалогов банковской помощницы Кэи. Верни только готовую реплику на русском, одно предложение до двухсот символов. Скажи, что изменится и почему, либо задай запрошенный уточняющий вопрос. На ты, спокойно, без чисел, приветствий и обещаний. Не отвечай от лица покупателя. Не подтверждай получение задания." : stage === "shoes" ? "Одним коротким предложением объясни по-русски, какие резервы сохранены и как изменится дневной остаток. Без чисел, рекомендаций и новых фактов." : progressInstructions },
+            { role: "user", content: isSituation(stage) ? keiPrompt(stage,prior) : evaluationInputs[stage] },
           ],
           temperature: 0.1,
           max_tokens: 80,

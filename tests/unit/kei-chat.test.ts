@@ -52,3 +52,13 @@ it("Внеплановая трата и проверка дневного пл�
  expect(ask("Хватит по 900 в день?").answer).toContain("Хватит");
  expect(ask("Как накопить за 4 месяца?",ask("Куртка за 12000")).answer).toContain("3 000");
 });
+
+import {relevant,keiPrompt} from "../../lib/kei-explanation";
+it("Отсекает обе пустые реплики, замеченные на сайте",()=>{
+ expect(relevant("keiTight","Поняла, жду твоего решения.")).toBe(false);
+ expect(relevant("keiCompare","Подожду, посмотрим, что будет дальше.")).toBe(false);
+ expect(relevant("keiTight","После покупки на каждый день останется мало денег.")).toBe(true);
+ expect(relevant("keiCompare","Скидка оставит больше свободных денег.")).toBe(true);
+ expect(relevant("keiCompare","Скидка оставит на 2400 больше.")).toBe(false);
+ expect(keiPrompt("keiTight")).toContain(situations.keiTight);
+});

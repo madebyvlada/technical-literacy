@@ -110,7 +110,7 @@ function Explanation({client,stage,prior,active}: {client:PocketClient;stage:Sit
         if (controller.signal.aborted) return;
         setText(result.source==="model" ? result.text : "");
         setStatus(result.source==="model" ? "Объяснение ИИ" : result.source==="fixture" ? "Учебная заглушка · без вызова ИИ"
-          : result.reason==="timeout" ? "Время ожидания истекло" : "Обычный расчёт · ИИ недоступен");
+          : result.reason==="mismatch" ? "Показываю расчёт без ИИ" : result.reason==="timeout" ? "Время ожидания истекло" : "Обычный расчёт · ИИ недоступен");
       } catch {
         if (controller.signal.aborted) return;
         setText("");

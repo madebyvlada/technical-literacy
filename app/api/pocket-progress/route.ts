@@ -1,3 +1,4 @@
+import {relevant} from "@/lib/kei-explanation";
 import {isSituation} from "@/lib/kei-chat";
 import { createGigaChatProgressClient } from "@/lib/gigachat-progress";
 import { isProgressStage } from "@/lib/pocket-progress";
@@ -30,10 +31,9 @@ export async function POST(request: Request) {
     if(localDevelopment && process.env.LLM_MODE==="fixture")
       return Response.json({source:"fixture",text:"Учебная заглушка"},{headers});
     const result=process.env.LLM_MODE==="gigachat" && gigachat ? await gigachat(stage,undefined,prior??undefined) : null;
-    if(result?.kind==="answer" && result.finished && result.text.length<=200 &&
-      !/[0-9₽$@\r\n]|https?:|списала|перевела|оплатила|пароль|код карты/iu.test(result.text))
+    if(result?.kind==="answer" && result.finished && relevant(stage,result.text))
       return Response.json({source:"model",text:result.text},{headers});
-    return Response.json({source:"calculation",reason:result?.kind==="timeout"?"timeout":"unavailable"},{headers});
+    return Response.json({source:"calculation",reason:result?.kind==="timeout"?"timeout":result?.kind==="answer"?"mismatch":"unavailable"},{headers});
   }
   if (stage === "shoes") {
     const headers = { "Cache-Control": "no-store" };
