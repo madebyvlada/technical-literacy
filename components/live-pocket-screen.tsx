@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { type FormEvent, useEffect, useState } from "react";
-import { KeiFlow, PlanBalances } from "./kei-flow";
-import { MozhnoNavigation } from "./mozhno-navigation";
+import { KeiFlow } from "./kei-flow";
+import { AccountsScreen } from "./accounts-screen";
 import { isSource, type Source } from "@/lib/kei-purchase";
 import { PocketCard } from "@/components/pocket-card";
 import { PocketProgress } from "@/components/pocket-progress";
@@ -141,6 +141,9 @@ function AuthenticatedPockets({ client, userId, screen, id, source }: {
     return <KeiFlow key={view} view={view} client={client} source={source}
       onExit={signOut} exiting={signingOut} exitError={signOutError} />;
   }
+  if (isClient && screen==="list" && load.kind==="ready") {
+    return <AccountsScreen source={source} saved={load.pockets}/>;
+  }
   const pocket = load.kind === "ready" ? load.pockets[0] : undefined;
 
   return <main className="accounts-page">
@@ -167,9 +170,6 @@ function AuthenticatedPockets({ client, userId, screen, id, source }: {
       }}>Повторить</MozhnoButton>
     </section>}
     {load.kind === "ready" && screen === "list" && <>
-      {isClient && <MozhnoNavigation current="/?view=accounts" />}
-      {isClient && <PlanBalances source={source}/>}
-      {isClient && <Link href="/pockets/new" className="mozhno-button" data-variant="primary" data-size="l">Новый кармашек</Link>}
       {load.pockets.length === 0 ? <section className="product-panel">
         <EmptyNote title="Кармашков пока нет">
           {isClient ? "Создай первый кармашек, чтобы выбрать цель." : "Здесь появятся созданные кармашки."}

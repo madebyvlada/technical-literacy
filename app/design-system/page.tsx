@@ -1,3 +1,4 @@
+import { SearchField, ItemRow } from "@/components/ui/mozhno-controls";
 import { PocketCard } from "@/components/pocket-card";
 
 const colors = [
@@ -49,6 +50,14 @@ export default function DesignSystemPage() {
         <div className="ds-pocket-grid">
           <PocketCard amount="25 000 ₽" name="На большую поездку к морю" meta="Подпись переносится вместе с содержимым" />
           <PocketCard amount="6 000 ₽" name="Отпуск" />
+        </div>
+      </section>
+      <section className="mozhno-tab__section">
+        <h2 className="type-title-m">Поиск и строка операции</h2>
+        <SearchField aria-label="Поиск по операциям" placeholder="Поиск по операциям"/>
+        <div className="product-panel pocket-history mozhno-tab__rows">
+          <ItemRow title="Кофейня" description="Кафе · из «Свободно»" icon="/mozhno/history-coffee.svg" amount="−320 ₽"/>
+          <ItemRow title="Кэи перевела «Отпуск»" description="На накопительный под 13%" icon="/mozhno/item-kei.svg" kei chevron/>
         </div>
       </section>
     </main>

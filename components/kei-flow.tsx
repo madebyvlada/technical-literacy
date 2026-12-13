@@ -9,19 +9,10 @@ import { MozhnoButton as Button } from "./ui/mozhno-controls";
 import { MessageComposer } from "./ui/message-composer";
 import { MozhnoNavigation as Tabs } from "./mozhno-navigation";
 
-const question = "Можно мне кроссовки за 5 000?";
-export function PlanBalances({source}:{source:Source|null}){
-  const values=budget(source);
-  return <section className="kei-plan kei-stack product-panel">
-    <h2 className="type-title-s">План Кэи</h2>
-    {(["На себя","Свободно","Отпуск"]).map((label,i)=>
-      <div className="kei-row" key={label}><span>{label}</span>
-        <strong>{money([values.personal,values.available,values.vacation][i])}</strong>
-      </div>)}
-    <p className="accounts-page__note type-caption">Учебные остатки {source?"после покупки":"до покупки"}. Личные цели ниже считаются отдельно.</p>
-  </section>;
-}
+import { AccountsScreen } from "./accounts-screen";
+import { PaymentsScreen, HistoryScreen, MoreScreen } from "./mozhno-tabs";
 
+const question = "Можно мне кроссовки за 5 000?";
 const note = "type-caption accounts-page__note";
 type SavePlan = (value: Source | "start") => Promise<void>;
 type Props = {
@@ -139,11 +130,7 @@ export function KeiPreview({view}:{view:string}){
     localStorage.setItem("kei-demo-v1",value);
     setSource(isSource(value) ? value : null);
   };
-  if(view==="accounts") return <main className="accounts-page">
-    <h1 className="type-title-l">Счета</h1><PlanBalances source={source}/>
-    <Link href="/?view=accounts" className="mozhno-button" data-variant="primary">Открыть личные кармашки</Link>
-    <Tabs current="/?view=accounts"/>
-  </main>;
+  if(view==="accounts") return <AccountsScreen source={source}/>;
   return <KeiFlow key={view} view={view} source={source} persist={persist}
     onExit={()=>location.assign("/")} exitError="" exiting={false}/>;
 }
@@ -175,8 +162,8 @@ export function KeiFlow({client,source,view,onExit,exiting,exitError,persist}:Pr
     <Button variant="secondary" onClick={()=>setSheet(true)}>Списать иначе</Button>
   </Row>;
   const past=<>
-    <Row title="Записала в «Свободно»" amount="−1 890 ₽" meta="Wildberries, 9:12" />
-    <Row title="Записала в «Еду»" amount="−640 ₽" meta="Пятёрочка, вчера в 19:40" />
+    <Row title="Записала в «Свободно»" amount="−1 890 ₽" meta="Wildberries, 9:12"><Button variant="secondary" disabled>Другой кармашек</Button></Row>
+    <Row title="Записала в «Еду»" amount="−640 ₽" meta="Пятёрочка, вчера в 19:40"><Button variant="secondary" disabled>Другой кармашек</Button></Row>
   </>;
   if(message){
     const kind=intent(message);
@@ -230,22 +217,17 @@ export function KeiFlow({client,source,view,onExit,exiting,exitError,persist}:Pr
       </div>{sheetView}
     </main>;
   }
-  if(view==="history" || view==="payments" || view==="more"){
-    return <main className="accounts-page">
-      {view==="history" ? <><h1 className="type-title-l">История</h1><div className="kei-feed__cards">{purchase}{past}</div></>
-        : view==="payments" ? <><h1 className="type-title-l">Платежи</h1>
-          <Row title="Спортмастер" meta="Учебная покупка · кроссовки" amount="5 000 ₽">
-            <Button onClick={()=>ask(question)}>{source ? "Посмотреть покупку" : "Обсудить с Кэи"}</Button>
-          </Row></>
-        : <><h1 className="type-title-l">Ещё</h1><section className="product-panel kei-stack">
-          <p>{client ? "Клиент · учебный профиль" : "Демо · сохранение в этом браузере"}</p><p className={note}>Покупка изменяет только учебный план. Личные цели во вкладке «Счета» сохраняются отдельно.</p>
-          {source && <Button disabled={resetting} onClick={restart}>Начать учебную покупку заново</Button>}
-          {resetError && <p role="alert">Не удалось начать заново. Повтори попытку.</p>}
-          <Button disabled={exiting || resetting} variant="secondary" onClick={onExit}>{client ? "Выйти" : "Открыть приложение"}</Button>
-          {exitError && <p role="alert">{exitError}</p>}</section></>}
-      <Tabs current={view==="history" ? "/?view=history" : view==="payments" ? "/?view=payments" : "/?view=more"}/>{sheetView}
-    </main>;
-  }
+  if(view==="history") return <><HistoryScreen source={source} onPurchase={()=>setSheet(true)}/>{sheetView}</>;
+  if(view==="payments") return <PaymentsScreen empty={false}/>;
+  if(view==="more") return <MoreScreen>
+    <section className="kei-stack">
+      <p className={note}>{client ? "Клиент · учебный профиль" : "Демо · сохранение в этом браузере"}</p>
+      {source && <Button disabled={resetting} onClick={restart}>Начать учебную покупку заново</Button>}
+      {resetError && <p role="alert">Не удалось начать заново. Повтори попытку.</p>}
+      <Button disabled={exiting || resetting} variant="on-app" onClick={onExit}>{client ? "Выйти" : "Открыть приложение"}</Button>
+      {exitError && <p role="alert">{exitError}</p>}
+    </section>
+  </MoreScreen>;
   return <main className="accounts-page kei-home">
     <h1 className="sr-only">Кэи</h1>
     <section className="product-panel kei-today" aria-label="Сегодня можно">

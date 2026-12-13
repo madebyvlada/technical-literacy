@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "./styles/tokens.css";
 @import "./styles/kei.css";
+@import "./styles/tabs.css";
 
 /* Compatibility names for the starter. Product components use the source names. */
 @theme inline {
@@ -177,7 +178,7 @@ label { display: block; }
 .accounts-balance__estimate { white-space: nowrap; }
 .accounts-balance .type-display-currency { color: var(--color-text-tertiary); }
 .accounts-actions { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.accounts-actions button {
+.accounts-actions :is(a, button) {
   display: grid;
   justify-items: center;
   gap: var(--gap-inline);
@@ -185,7 +186,7 @@ label { display: block; }
   font-weight: var(--type-label-s-weight);
   overflow-wrap: anywhere;
 }
-.accounts-actions button span {
+.accounts-actions :is(a, button) span {
   display: grid;
   place-items: center;
   width: var(--size-control-l);
@@ -199,7 +200,7 @@ label { display: block; }
   justify-content: space-between;
   gap: var(--gap-inline);
 }
-.accounts-section-header button { display: flex; align-items: center; gap: var(--gap-tight); color: var(--color-text-secondary); }
+.accounts-section-header :is(a, button) { display: flex; align-items: center; gap: var(--gap-tight); color: var(--color-text-secondary); }
 .pocket-link { display: grid; min-width: 0; border-radius: var(--radius-l); }
 .pocket-card__amount { display: flex; align-items: center; justify-content: space-between; gap: var(--gap-tight); width: 100%; }
 .pocket-card__amount img { flex: none; }

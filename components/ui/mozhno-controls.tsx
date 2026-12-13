@@ -44,3 +44,23 @@ export function Field({ label, error, demoFocus, ...props }: FieldProps) {
 export function EmptyNote({ title, children }: { title: string; children: ReactNode }) {
   return <div className="mozhno-empty-note"><p className="type-label-l">{title}</p><p>{children}</p></div>;
 }
+export function SearchField(props: InputHTMLAttributes<HTMLInputElement> & { "aria-label": string }) {
+  return (
+    <div className="mozhno-inline-field mozhno-inline-field--search">
+      <img src="/mozhno/search.svg" alt="" />
+      <input {...props} type="search" />
+    </div>
+  );
+}
+export function ItemRow({ title, description, icon, amount, kei, chevron }: {
+  title: string; description: string; icon: string; amount?: string; kei?: boolean; chevron?: boolean;
+}) {
+  return (
+    <div className="mozhno-item-row">
+      <span className="mozhno-item-row__icon" data-kei={kei || undefined}><img src={icon} alt="" /></span>
+      <div><p className="type-label-l">{title}</p>{description && <p className="type-caption ds-preview__note">{description}</p>}</div>
+      {amount && <span className="type-label-l">{amount}</span>}
+      {chevron && <img src="/mozhno/item-chevron.svg" alt="" />}
+    </div>
+  );
+}

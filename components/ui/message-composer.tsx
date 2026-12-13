@@ -24,7 +24,7 @@ export function MessageComposer({
       <input aria-label={label} placeholder="Спроси Кэи…" value={value}
         onChange={(event) => setValue(event.target.value)} />
       <button type="submit" aria-label="Отправить" disabled={!message}>
-        <span className="message-composer__arrow" aria-hidden="true" />
+        {message ? <span className="message-composer__arrow" aria-hidden="true" /> : <img src="/mozhno/microphone.svg" alt="" />}
       </button>
     </form>
   );

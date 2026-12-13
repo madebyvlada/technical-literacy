@@ -143,6 +143,13 @@ async function main(){
     await expect(client.getByRole('heading',{name:'Учебная поездка'})).toBeVisible()
     await expect(client.getByRole('link',{name:'Настройки кармашка'})).toBeVisible()
     const detailUrl=client.url()
+    await nav('Назад к счетам')
+    await expect(client.getByText('Кармашки · 8')).toBeVisible()
+    await expect(client.getByLabel('Баланс')).toContainText('63 190')
+    await expect(client.getByText('Мои цели')).toHaveCount(0)
+    await shot('08-accounts')
+    await client.getByRole('link',{name:/Учебная поездка/}).click()
+    await expect(client.getByRole('heading',{name:'Учебная поездка'})).toBeVisible()
     const progress=client.getByRole('region',{name:'Прогресс кармашка'})
     let release
     const hold=new Promise(resolve=>{ release=resolve })

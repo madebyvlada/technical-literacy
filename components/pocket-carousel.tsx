@@ -3,9 +3,11 @@
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { PocketCard } from "@/components/pocket-card";
-import { type DemoPocket, formatRubles } from "@/lib/demo-pockets";
+import { formatRubles } from "@/lib/demo-pockets";
 
-export function PocketCarousel({ pockets }: { pockets: readonly DemoPocket[] }) {
+import type { AccountPocket } from "@/lib/account-pockets";
+
+export function PocketCarousel({ pockets, onSelect }: { pockets: readonly AccountPocket[]; onSelect?:(pocket:AccountPocket)=>void }) {
   const pages = Array.from({ length: Math.ceil(pockets.length / 4) }, (_, page) => pockets.slice(page * 4, (page + 1) * 4));
   const [index, setIndex] = useState(0);
   const touchStart = useRef<{ x: number; y: number } | null>(null);
@@ -39,18 +41,15 @@ export function PocketCarousel({ pockets }: { pockets: readonly DemoPocket[] }) 
             aria-hidden={index !== pageIndex || undefined}
             inert={index !== pageIndex}
           >
-            {pocketsOnPage.map((pocket) => (
-              <li key={pocket.id}>
-                <Link className="pocket-link" href={`/pockets/${pocket.id}`}>
-                  <PocketCard
-                    name={pocket.name}
-                    amount={formatRubles(pocket.amountRubles)}
-                    meta={pocket.meta}
-                    icon={`/accounts/${pocket.id}.svg`}
-                  />
-                </Link>
-              </li>
-            ))}
+            {pocketsOnPage.map(pocket => {
+              const card = <PocketCard name={pocket.name} amount={formatRubles(pocket.amountRubles)}
+                meta={pocket.meta} icon={pocket.saved ? "/accounts/plan.svg" : `/accounts/${pocket.id}.svg`} />;
+              return <li key={pocket.id}>
+                {onSelect && !pocket.saved
+                  ? <button className="pocket-link mozhno-row-button" onClick={()=>onSelect(pocket)}>{card}</button>
+                  : <Link className="pocket-link" href={`/pockets/${pocket.id}`}>{card}</Link>}
+              </li>;
+            })}
           </ul>
         ))}
       </div>

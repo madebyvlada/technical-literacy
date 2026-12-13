@@ -24,7 +24,7 @@ for(const width of [320,393]){
     await nav("История").click();
     await expect(page.getByText("Записала кроссовки")).toHaveCount(1);
     await nav("Счета").click();
-    await expect(page.getByText(/22\s*000\s*₽/)).toBeVisible();
+    await expect(page.getByRole("button",{name:/3\s*000\s*₽ Отпуск/})).toBeVisible();
     await nav("Кэи").click();
     await expect(button("Можно мне…?")).toBeVisible();
   });

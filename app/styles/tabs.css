@@ -1,0 +1,73 @@
+.mozhno-inline-field { display: flex; align-items: center; gap: var(--gap-inline); padding-inline: var(--padding-control); color: var(--color-text-secondary); }
+.mozhno-inline-field input { border: 0; padding: 0; background: transparent; outline: none; color: var(--color-text-primary); }
+.mozhno-inline-field--search { min-height: var(--size-control); padding-inline: var(--padding-row); }
+.mozhno-item-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--gap-part); align-items: center; padding: var(--padding-row) var(--padding-card); }
+.mozhno-item-row__icon { display: grid; place-items: center; inline-size: var(--size-control); block-size: var(--size-control); border-radius: var(--radius-s); background: var(--color-bg-control); }
+.mozhno-item-row__icon[data-kei] { background: transparent; }
+.pocket-history { padding: 0; }
+.mozhno-row-button { display: block; width: 100%; text-align: start; }
+.mozhno-tab { padding-top: var(--padding-screen); }
+.mozhno-tab__section { display: grid; gap: var(--gap-part); min-width: 0; }
+.mozhno-tab__section .accounts-section-header { flex-wrap: wrap; }
+.mozhno-tab__rows > * + * { position: relative; border-top: 0; }
+.mozhno-tab__rows > * + *::before {
+  content: "";
+  position: absolute;
+  inset-inline: calc(var(--padding-card) + var(--size-control) + var(--gap-part)) 0;
+  top: 0;
+  height: 1px;
+  background: var(--color-border-divider);
+}
+.mozhno-tab__rows .mozhno-item-row { min-height: calc(var(--size-control) + 2 * var(--padding-row) + 2px); }
+.mozhno-tab__rows .mozhno-item-row > div { display: grid; gap: var(--gap-tight); min-width: 0; }
+.mozhno-tab__rows .mozhno-item-row > span:last-child { white-space: nowrap; }
+.payments-tab .accounts-actions { line-height: var(--type-label-s-line-height); }
+.payments-offer { display: grid; gap: var(--gap-part); box-shadow: var(--shadow-pocket-card); }
+.payments-offer > div:first-of-type { display: grid; gap: var(--gap-tight); max-width: 250px; }
+.payments-offer__actions { display: flex; gap: var(--gap-inline); }
+.history-controls { display: grid; gap: var(--gap-part); }
+.history-filter {
+  background: var(--color-bg-surface);
+  border-radius: var(--radius-full);
+  padding: var(--gap-tight);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.history-filter button { min-height: var(--gap-block); border-radius: var(--radius-full); color: var(--color-text-secondary); font-size: var(--type-label-m-size); }
+.history-filter [aria-pressed="true"] { background: var(--color-bg-inverse); color: var(--color-icon-inverse); }
+.mozhno-inline-field { background:var(--field-bg); border:1px solid var(--field-border); border-radius:var(--radius-m); }
+.mozhno-inline-field input { width:100%; min-width:0; }
+.mozhno-inline-field input::placeholder { color:var(--color-text-secondary); }
+.mozhno-inline-field:focus-within { outline:2px solid var(--color-text-primary); }
+.mozhno-tab__rows { overflow:hidden; }
+.mozhno-tab__rows, .accounts-overview .accounts-schedule { box-shadow:var(--shadow-pocket-card); }
+.mozhno-tab .accounts-actions a { text-align:center; }
+.accounts-page.mozhno-tab { padding-top:var(--padding-screen); }
+.mozhno-tab .accounts-section-header :is(button,a) { font-size:var(--type-body-m-size); }
+.mozhno-tab .pocket-link { height:100%; }
+.mozhno-tab .pocket-link .pocket-card { height:100%; }
+.mozhno-tab .accounts-actions :is(button,a) { align-content:start; }
+.mozhno-tab .mozhno-item-row > div { overflow-wrap:anywhere; }
+.mozhno-tab .mozhno-tab__rows .mozhno-item-row:has(> span:last-child) { grid-template-columns:auto minmax(0,1fr) auto; }
+.mozhno-tab .mozhno-item-row:has(> span:nth-child(3) + img) { grid-template-columns:auto minmax(0,1fr) auto auto; }
+.mozhno-tab .mozhno-item-row p { text-align:left; }
+.mozhno-tab .accounts-actions { line-height:var(--type-label-s-line-height); }
+.mozhno-tab .accounts-balance__estimate { white-space:nowrap; }
+.mozhno-tab .accounts-schedule li > span:last-child { white-space:nowrap; }
+@media(max-width:359px){
+  .mozhno-tab .mozhno-item-row { padding-inline:var(--padding-row); gap:var(--gap-inline); }
+  .mozhno-tab .accounts-actions { gap:var(--gap-tight); }
+  .mozhno-tab .accounts-actions :is(button,a) { font-size:11px; }
+}
+.product-panel.mozhno-tab__rows { padding:0; }
+.mozhno-tab .accounts-section-header a { font-weight:var(--type-body-m-weight); }
+.mozhno-tab .pocket-link .pocket-card__amount img { width:var(--size-icon-l); max-width:24px; height:24px; }
+.mozhno-tab .pocket-card__amount p { min-width:0; }
+.mozhno-tab .pocket-card__amount { font-variant-numeric:tabular-nums; }
+.mozhno-tab .mozhno-inline-field input { font-size:var(--type-body-m-regular-size); }
+.kei-dock .message-composer button:disabled { background:transparent; }
+.kei-dock .message-composer { border:1px solid var(--field-border); }
+.mozhno-tab .accounts-nav { position:sticky; margin-top:auto; left:auto; transform:none; width:100%; flex:none; }
+.accounts-page.mozhno-tab { padding-bottom:calc(var(--padding-screen-bottom) + env(safe-area-inset-bottom)); }
+.mozhno-tab .accounts-schedule li { padding-block:var(--padding-row); }
+.mozhno-tab .accounts-schedule { padding-block:0; }

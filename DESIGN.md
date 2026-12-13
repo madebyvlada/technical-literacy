@@ -30,3 +30,6 @@
 ## КТ-3 · вход и кармашки на данных Supabase
 
 Используй `PocketCard` в списке, `Field` с видимой подписью и ошибкой в форме, `MozhnoButton` для действия и ссылку для перехода. `primary` использует общую жёлтую заливку #FFE627, `on-app` — белую на фоне приложения. Правила изменения данных лежат в базе. При загрузке список показывает статус, на пустом ответе предлагает создать первый кармашек, на ошибке предлагает повторить запрос.
+
+## 13 декабря · вкладки
+Макеты [Счета](https://www.figma.com/design/CEK2aCWBjKImT9x2xkEUVP/?node-id=941-5801), [Платежи](https://www.figma.com/design/CEK2aCWBjKImT9x2xkEUVP/?node-id=941-6026), [Кэи](https://www.figma.com/design/CEK2aCWBjKImT9x2xkEUVP/?node-id=858-3582), [История](https://www.figma.com/design/CEK2aCWBjKImT9x2xkEUVP/?node-id=941-6257), [Ещё](https://www.figma.com/design/CEK2aCWBjKImT9x2xkEUVP/?node-id=941-6515). Повторяющиеся строки и поиск используют ItemRow и SearchField из components/ui/mozhno-controls.tsx. Примеры на /design-system. Кармашки в одном PocketCarousel независимо от источника. Стили вкладок в app/styles/tabs.css. Системную строку iOS браузер не имитирует.

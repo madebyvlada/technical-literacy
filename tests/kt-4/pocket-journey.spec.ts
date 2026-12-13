@@ -8,7 +8,7 @@ async function signIn(page: Page, account: TestAccount) {
   await page.getByLabel("Почта", { exact: true }).fill(account.email);
   await page.getByLabel("Пароль", { exact: true }).fill(account.password);
   await page.getByRole("button", { name: "Войти", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Выйти", exact: true })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole("button", { name: "Войти", exact: true })).toBeHidden({ timeout: 20_000 });
 }
 
 test("клиент сохраняет свой кармашек, а другой клиент не видит его", async ({ page, browser }) => {
@@ -28,7 +28,8 @@ test("клиент сохраняет свой кармашек, а другой
     await page.goto("/?view=accounts");
     await signIn(page, account);
     await expect(page.getByRole("heading", { name: "Счета" })).toBeVisible();
-    await expect(page.getByText("Кармашков пока нет")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Новый кармашек" })).toBeVisible();
+    await expect(page.getByText(name, { exact:true })).toHaveCount(0);
     await page.getByRole("link", { name: "Новый кармашек", exact: true }).click();
     await page.getByLabel("Название", { exact: true }).fill(name);
     await page.getByLabel("Сколько нужно, ₽", { exact: true }).fill("-500");

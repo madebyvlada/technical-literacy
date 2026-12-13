@@ -10,7 +10,7 @@ export function isSource(value: unknown): value is Source {
 export function budget(source: Source | null) {
   const [personal, free, vacation] = source ? sources[source].parts : [0,0,0];
   const available = 18000 - free;
-  return { personal: 2000-personal, available, vacation: 25000-vacation,
+  return { personal: 2000-personal, available, vacation: 6000-vacation,
     daily: Math.round(available / 15 / 10) * 10 };
 }
 export function intent(value: string) {
