@@ -31,3 +31,10 @@ export function readMoves(key:string):Move[]{
   }catch{}
   return [];
 }
+
+// Две части считаются от цели. Уже внесённые деньги сначала покрывают первую.
+export function nextDeposit(target:number,balance:number,split:boolean){
+  if(balance>=target)return 0;
+  const first=Math.ceil(target/2);
+  return (split&&balance<first?first:target)-balance;
+}

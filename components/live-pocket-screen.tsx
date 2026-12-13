@@ -2,7 +2,7 @@
 
 import {MoveScreen} from "./move-screen";
 import {accountPockets} from "@/lib/account-pockets";
-import {readMoves,applyMoves,adjusted} from "@/lib/moves";
+import {nextDeposit,readMoves,applyMoves,adjusted} from "@/lib/moves";
 import {Appearance, SymbolIcon} from "./pocket-appearance";
 import {initial,readStyle,saveStyle} from "@/lib/pocket-symbols";
 import Link from "next/link";
@@ -230,15 +230,19 @@ function PocketSummary({ pocket, allowEdit, client,demo }: {demo?:"loading"|"tim
       <p className="type-caption accounts-page__note">В кармашке</p>
       <p className="type-display-amount">{formatRubles(pocket.amount_rubles)}</p>
     </section>}
-    <section className="product-panel accounts-page__header">
-      <h2 className="type-title-s">{allowEdit?"Цель накопления":"Цель"}</h2>
-      <p>{formatRubles(pocket.target_rubles)}</p>
-      {allowEdit && pocket.target_rubles>pocket.amount_rubles && <p>{readStyle(pocket.id).split?installments(pocket.target_rubles-pocket.amount_rubles):"Сразу из «Свободно»"}</p>}
+    <section className="product-panel goal-next">
+      {allowEdit&&<img src="/accounts/plan.svg" alt=""/>}
+      <div>
+        <h2 className="type-label-l">{!allowEdit?"Цель":pocket.amount_rubles>=pocket.target_rubles?"Цель достигнута":"Следующее пополнение"}</h2>
+        <p className="type-caption accounts-page__note">{allowEdit&&pocket.amount_rubles<pocket.target_rubles
+          ? formatRubles(nextDeposit(pocket.target_rubles,pocket.amount_rubles,readStyle(pocket.id).split))+" · цель "+formatRubles(pocket.target_rubles)
+          : formatRubles(pocket.target_rubles)}</p>
       {pocket.target_date && <p className="type-caption accounts-page__note">
         К <time dateTime={pocket.target_date}>{new Intl.DateTimeFormat("ru", {
           dateStyle: "long", timeZone: "UTC",
         }).format(new Date(pocket.target_date))}</time>
       </p>}
+      </div>
     </section>
     {allowEdit && <PocketProgress key={demo??"normal"} demo={demo} client={client} amount={pocket.amount_rubles} target={pocket.target_rubles} />}
   </>;
@@ -340,7 +344,7 @@ function PocketForm({ client, pocket,hasHistory }: {hasHistory?:boolean; client:
         <legend className="type-title-s">Откуда класть</legend>
         {[true,false].map(split=><label key={String(split)}>
           <input type="radio" name="strategy" checked={style.split===split} onChange={()=>setStyle({...style,split})}/>
-          <span>{split?installments(remaining):"Сразу из «Свободно»"}<small>{split?"Разделить остаток цели на две части":"Отложить "+formatRubles(remaining)+" за один раз"}</small></span>
+          <span>{split?(pocket?.amount_rubles?"Следующий взнос "+formatRubles(nextDeposit(Number(target),pocket.amount_rubles,true)):installments(remaining)):"Сразу из «Свободно»"}<small>{split?"Два взноса по половине цели":"Отложить "+formatRubles(remaining)+" за один раз"}</small></span>
         </label>)}
         <small>Это план. Деньги автоматически не спишутся.</small>
       </fieldset>}

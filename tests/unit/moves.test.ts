@@ -1,5 +1,5 @@
 import {it,expect} from "vitest";
-import {applyMoves,adjusted,canPay} from "../../lib/moves";
+import {nextDeposit,applyMoves,adjusted,canPay} from "../../lib/moves";
 import {accountPockets} from "../../lib/account-pockets";
 const cards=accountPockets(null);
 const move={from:"food",to:"free",amount:500,at:0};
@@ -20,4 +20,13 @@ it("Кэи учитывает перемещения",()=>{
   expect(canPay("split",moves)).toBe(false);
   expect(canPay("free",moves)).toBe(true);
   expect(adjusted("free",moves).available).toBe(13500);
+});
+
+it("после первого взноса остаток не делится повторно",()=>{
+  expect(nextDeposit(4500,0,true)).toBe(2250);
+  expect(nextDeposit(4500,100,true)).toBe(2150);
+  expect(nextDeposit(4500,2250,true)).toBe(2250);
+  expect(nextDeposit(4501,2251,true)).toBe(2250);
+  expect(nextDeposit(4500,4501,true)).toBe(0);
+  expect(nextDeposit(4500,200,false)).toBe(4300);
 });

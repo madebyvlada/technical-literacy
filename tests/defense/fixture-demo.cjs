@@ -219,6 +219,7 @@ async function main(){
     await expect(client.getByLabel('Баланс')).toContainText('3 500')
     await progress.getByRole('button',{name:'Объяснить прогресс'}).click()
     await expect(progress.getByText(/Половина пути/)).toBeVisible()
+    await expect(client.locator('.goal-next')).toContainText('3 500')
     await shot('18-half')
     await nav('Назад к счетам')
     await expect(client.getByLabel('Баланс')).toContainText('63 190')
