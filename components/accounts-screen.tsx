@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useState,useEffect } from "react";
 import { TabSheet } from "./tab-sheet";
-import { budget, type Source } from "@/lib/kei-purchase";
+import {MoveScreen} from "./move-screen";
+import {adjusted,applyMoves,readMoves,type Move} from "@/lib/moves";
+import { type Source } from "@/lib/kei-purchase";
 import { MozhnoNavigation } from "@/components/mozhno-navigation";
 import { PocketCarousel } from "@/components/pocket-carousel";
 import { formatRubles } from "@/lib/demo-pockets";
@@ -23,8 +25,12 @@ const scheduled = [
 
 const numberFormat = new Intl.NumberFormat("ru-RU");
 
-export function AccountsScreen({source,saved,client}:{client?:PocketClient;source:Source|null; saved?:LivePocket[]}){
-  const plan=budget(source);
+export function AccountsScreen({source,saved,client,storage="mozhno-demo",moves,update}:{storage?:string;moves?:Move[];update?:(m:Move[])=>void;client?:PocketClient;source:Source|null; saved?:LivePocket[]}){
+  const [preview,setPreview]=useState<Move[]>([]);
+  useEffect(()=>{if(!client)setPreview(readMoves(storage))},[client,storage]);
+  const [selected,select]=useState("");
+  const ledger=moves??preview;
+  const plan=adjusted(source,ledger);
   const [detail,setDetail]=useState<{title:string;body:string}>();
   const [created,show]=useState(()=>{
     try{return saved?.find(row=>row.id===sessionStorage.getItem("goal-created"))}catch{return undefined}
@@ -49,7 +55,11 @@ export function AccountsScreen({source,saved,client}:{client?:PocketClient;sourc
       show(undefined);
     }catch{fail(true)}finally{wait(false)}
   }
-  const pockets=accountPockets(source,saved?.filter(row=>row.id!==removed));
+  const base=accountPockets(source,saved?.filter(row=>row.id!==removed));
+  const pockets=applyMoves(base,ledger)??base;
+  const free=pockets.find(p=>p.id==="free");
+  if(free)free.meta="сегодня ~"+numberFormat.format(plan.daily);
+  if(selected)return <MoveScreen cards={pockets} moves={ledger} update={update??setPreview} storage={storage} id={selected} back={()=>select("")}/>;
   if(created){
     const index=pockets.findIndex(p=>p.id===created.id);
     if(index>0)pockets.unshift(...pockets.splice(index,1));
@@ -66,8 +76,10 @@ export function AccountsScreen({source,saved,client}:{client?:PocketClient;sourc
           <div className="accounts-actions" aria-label="Быстрые действия">
             {actions.map(([name, icon]) => {
               const content = <><span><img src={`/accounts/${icon}.svg`} alt="" /></span>{name}</>;
+              if(icon==="send"&&client)return <Link key={icon} href="/pockets/free?action=move">{content}</Link>;
+              if(icon==="send")return <button key={icon} onClick={()=>select("free")}>{content}</button>;
               if(icon==="add" || icon==="pay") return <Link key={icon} href={icon==="add"?create:"?view=payments"}>{content}</Link>;
-              return <button key={icon} onClick={()=>setDetail({title:name,body:"Учебная версия. Переводы и платежи по QR не выполняются."})}>{content}</button>;
+              return <button key={icon} onClick={()=>setDetail({title:name,body:"Учебная версия. Платежи по QR не выполняются."})}>{content}</button>;
             })}
           </div>
           <section className="accounts-pockets" aria-labelledby="pockets-heading">
@@ -75,7 +87,7 @@ export function AccountsScreen({source,saved,client}:{client?:PocketClient;sourc
               <h2 id="pockets-heading" className="type-title-s">Кармашки · {pockets.length}</h2>
               <Link aria-label="Новый кармашек" href={create}>Новый <img src="/accounts/section-chevron.svg" alt="" /></Link>
             </header>
-            <PocketCarousel pockets={pockets} onSelect={pocket=>setDetail({title:pocket.name,body:formatRubles(pocket.amountRubles)+" · "+pocket.meta})} />
+            <PocketCarousel pockets={pockets} onSelect={client?undefined:pocket=>select(pocket.id)} />
           </section>
           <section className="accounts-pockets" aria-labelledby="scheduled-heading">
             <header className="accounts-section-header">

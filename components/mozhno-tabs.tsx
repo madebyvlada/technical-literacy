@@ -5,6 +5,9 @@ import { useState, type ReactNode } from "react";
 import { TabSheet } from "./tab-sheet";
 import { MozhnoNavigation } from "@/components/mozhno-navigation";
 import { EmptyNote, ItemRow, MozhnoButton, SearchField } from "@/components/ui/mozhno-controls";
+import {formatRubles} from "@/lib/demo-pockets";
+import type {Move} from "@/lib/moves";
+import type {AccountPocket} from "@/lib/account-pockets";
 import { sources, type Source } from "@/lib/kei-purchase";
 
 
@@ -75,7 +78,7 @@ const salaryRows: HistoryRow[] = [
   { title: "Кэи разложила зарплату", description: "7 кармашков", icon: "/mozhno/item-kei.svg", kei: true },
 ];
 
-export function HistoryScreen({ state,source,onPurchase }: { state?: string; source:Source|null; onPurchase:()=>void }) {
+export function HistoryScreen({ state,source,onPurchase,moves=[],cards=[] }: {moves?:Move[];cards?:AccountPocket[]; state?: string; source:Source|null; onPurchase:()=>void }) {
   const [query, setQuery] = useState(state === "no-results" ? "такси" : "");
   const [detail, setDetail] = useState(false);
   const [undone, setUndone] = useState(state === "undone");
@@ -86,7 +89,10 @@ export function HistoryScreen({ state,source,onPurchase }: { state?: string; sou
     { title:"Пятёрочка", description:"Продукты · из «Еды»", icon:"/mozhno/item-purchase.svg", amount:"−640 ₽" },
   ];
   if(source) operations.push({title:"Записала кроссовки",description:sources[source].label,icon:"/mozhno/item-purchase.svg",amount:"−5 000 ₽"});
+  const name=(id:string)=>cards.find(p=>p.id===id)?.name??"Кармашек";
+  const transfers:HistoryRow[]=moves.slice().reverse().map(m=>({title:name(m.from)+" → "+name(m.to),description:new Date(m.at).toLocaleString("ru-RU"),icon:"/accounts/send.svg",amount:formatRubles(m.amount)}));
   const groups = state === "empty" ? [] : [
+    {day:"Между кармашками",rows:transfers},
     { day: "Сегодня", rows: [...operations.filter((row) => row.title !== "Пятёрочка"), ...todayRows.filter((row) => !undone || row !== rentAction)] },
     { day: "Вчера", rows: [yesterdayRows[0], ...operations.filter((row) => row.title === "Пятёрочка"), yesterdayRows[1]] },
     { day: "1 октября", rows: salaryRows },

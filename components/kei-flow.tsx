@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { useState, useRef, useEffect } from "react";
-import { budget, intent, sources, isSource, type Source } from "@/lib/kei-purchase";
+import {adjusted,canPay,readMoves,type Move} from "@/lib/moves";
+import {accountPockets,type AccountPocket} from "@/lib/account-pockets";
+import { intent, sources, isSource, type Source } from "@/lib/kei-purchase";
 import type { PocketClient } from "@/lib/live-pockets";
 import { formatRubles as money } from "@/lib/demo-pockets";
 import { MozhnoButton as Button } from "./ui/mozhno-controls";
@@ -16,6 +18,7 @@ const question = "Можно мне кроссовки за 5 000?";
 const note = "type-caption accounts-page__note";
 type SavePlan = (value: Source | "start") => Promise<void>;
 type Props = {
+  moves?:Move[];cards?:AccountPocket[];
   source: Source | null; client?: PocketClient; persist?: SavePlan; view: string | null;
   onExit: () => void; exiting: boolean; exitError: string;
 };
@@ -31,7 +34,7 @@ function Row({ title, meta, amount, children }: {
   </article>;
 }
 
-function Sheet({ initial, persist, close }: {
+function Sheet({ initial, persist, close,moves }: {moves:Move[];
   initial: Source | null; persist: SavePlan; close: (saved?: boolean) => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -40,7 +43,7 @@ function Sheet({ initial, persist, close }: {
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState(false);
   useEffect(() => { ref.current?.showModal(); }, []);
-  const plan = budget(choice);
+  const plan = adjusted(choice,moves);
   async function save() {
     if (busy) return;
     if (selecting) { setSelecting(false); return; }
@@ -61,9 +64,9 @@ function Sheet({ initial, persist, close }: {
       </div>
       {selecting ? <div>{(["split","free","vacation"] as const).map(key =>
         <label key={key} className="kei-source">
-          <input type="radio" name="source" checked={key===choice} onChange={()=>setChoice(key)} />
+          <input type="radio" name="source" disabled={!canPay(key,moves)} checked={key===choice} onChange={()=>setChoice(key)} />
           <span><strong>{key==="split" ? "Из двух кармашков" : sources[key].title}</strong><br/>
-            <span className={note}>{key==="split" ? "2 000 из «На себя» и 3 000 из «Свободно»" : key==="free" ? "В «На себя» останется 2 000" : "Ещё 2 000 из «На себя»"} · сегодня ~{money(budget(key).daily)}</span>
+            <span className={note}>{key==="split" ? "2 000 из «На себя» и 3 000 из «Свободно»" : key==="free" ? "Вся сумма из свободных денег" : "Ещё 2 000 из «На себя»"} · сегодня ~{money(adjusted(key,moves).daily)}</span>
           </span>
         </label>)}</div> : <>
         <div className="kei-chat__options">{sources[choice].parts.map((amount,i)=>amount>0 &&
@@ -76,7 +79,7 @@ function Sheet({ initial, persist, close }: {
       {error && <p role="alert">Не удалось сохранить. Проверь связь и повтори.</p>}
       <footer>
         {!selecting && <Button size="l" variant="secondary" disabled={busy} onClick={()=>setSelecting(true)}>Списать иначе</Button>}
-        <Button size="l" disabled={busy} onClick={save}>{busy ? "Сохраняю…" : "Готово"}</Button>
+        <Button size="l" disabled={busy||!canPay(choice,moves)} onClick={save}>{busy ? "Сохраняю…" : "Готово"}</Button>
       </footer>
     </div>
   </dialog>;
@@ -119,9 +122,11 @@ function Explanation({client}: {client:PocketClient}) {
 }
 
 export function KeiPreview({view}:{view:string}){
+  const [moves,setMoves]=useState<Move[]>([]);
   const [source,setSource]=useState<Source|null>(null);
   useEffect(()=>{
     try {
+      setMoves(readMoves("mozhno-demo"));
       const value=localStorage.getItem("kei-demo-v1");
       setSource(isSource(value) ? value : null);
     } catch { /* The sheet will report a storage error if saving fails. */ }
@@ -131,11 +136,11 @@ export function KeiPreview({view}:{view:string}){
     setSource(isSource(value) ? value : null);
   };
   if(view==="accounts") return <AccountsScreen source={source}/>;
-  return <KeiFlow key={view} view={view} source={source} persist={persist}
+  return <KeiFlow moves={moves} key={view} view={view} source={source} persist={persist}
     onExit={()=>location.assign("/")} exitError="" exiting={false}/>;
 }
 
-export function KeiFlow({client,source,view,onExit,exiting,exitError,persist}:Props) {
+export function KeiFlow({client,source,moves=[],cards=accountPockets(source),view,onExit,exiting,exitError,persist}:Props) {
   const savePlan: SavePlan=persist ?? (async value=>{
     if(!client) throw Error();
     const result=await client.auth.updateUser({data:{kei_shoes_v1:value}});
@@ -147,7 +152,7 @@ export function KeiFlow({client,source,view,onExit,exiting,exitError,persist}:Pr
   const [resetting,setResetting]=useState(false);
   const [resetError,setResetError]=useState(false);
   const [undone,setUndone]=useState(false);
-  const plan=budget(source);
+  const plan=adjusted(source,moves);
   async function restart(){
     setResetting(true);
     setResetError(false);
@@ -157,7 +162,7 @@ export function KeiFlow({client,source,view,onExit,exiting,exitError,persist}:Pr
     finally {setResetting(false);}
   }
   const ask=(value:string)=>{setMessage(value);setStep("answer");window.scrollTo(0,0);};
-  const sheetView=sheet && <Sheet initial={source} persist={savePlan} close={saved=>{setSheet(false);if(saved) ask("");}}/>;
+  const sheetView=sheet && <Sheet moves={moves} initial={source} persist={savePlan} close={saved=>{setSheet(false);if(saved) ask("");}}/>;
   const purchase=source && <Row title="Записала кроссовки" amount="−5 000 ₽" meta={sources[source].label}>
     <Button variant="secondary" onClick={()=>setSheet(true)}>Списать иначе</Button>
   </Row>;
@@ -167,7 +172,7 @@ export function KeiFlow({client,source,view,onExit,exiting,exitError,persist}:Pr
   </>;
   if(message){
     const kind=intent(message);
-    const buying=kind==="shoes" && !source;
+    const buying=kind==="shoes" && !source && canPay("split",moves);
     return <main className="accounts-page kei-chat">
       <header className="kei-chat__header">
         <button className="pocket-details__icon-button" aria-label="Назад" onClick={()=>ask("")}><img src="/accounts/back.svg" alt="" /></button>
@@ -181,6 +186,7 @@ export function KeiFlow({client,source,view,onExit,exiting,exitError,persist}:Pr
           <Button onClick={()=>ask(question)}>{question}</Button></> :
           kind==="salary" ? <p>До зарплаты 15 дней. В «Свободно» {money(plan.available)}, это около {money(plan.daily)} в день.</p> :
           source ? <>Покупка уже записана. {sources[source].label}. <Button variant="secondary" onClick={()=>setSheet(true)}>Списать иначе</Button></> :
+          !buying ? <p>В «На себя» или «Свободно» не хватает денег для этого варианта. Проверь остатки в счетах.</p> :
           step==="later" ? "Отложим покупку. Деньги остались в кармашках." :
           step==="cancel" ? "Хорошо, ничего не меняю." :
           step==="afraid" ? "Можно вернуться к решению позже. Я ничего не списала." :
@@ -188,8 +194,8 @@ export function KeiFlow({client,source,view,onExit,exiting,exitError,persist}:Pr
         {buying && (step==="answer" || step==="why") && <>
           {step==="why" && (client ? <Explanation client={client}/> : <p role="status">Из свободных денег уйдут 3 000 ₽. За 15 дней это на 200 ₽ меньше в день. Учебный расчёт без ИИ.</p>)}
           <div className="kei-chat__options">
-            <div><p className="type-label-m">Если взять сейчас</p><p className={note}>2 000 из «На себя» + 3 000 из «Свободно» · до 1‑го ~1 000 ₽ в день</p></div>
-            <div><p className="type-label-m">Если отложить</p><p className={note}>по ~350 ₽ в день 2 недели · сегодня можно ~850 ₽</p></div>
+            <div><p className="type-label-m">Если взять сейчас</p><p className={note}>2 000 из «На себя» + 3 000 из «Свободно» · до 1‑го ~{money(adjusted("split",moves).daily)} в день</p></div>
+            <div><p className="type-label-m">Если отложить</p><p className={note}>по ~350 ₽ в день 2 недели · сегодня можно ~{money(Math.max(0,plan.daily-350))}</p></div>
           </div>
           <div className="kei-chat__actions">
             <Button onClick={()=>setStep("take")}>Беру</Button>
@@ -217,7 +223,7 @@ export function KeiFlow({client,source,view,onExit,exiting,exitError,persist}:Pr
       </div>{sheetView}
     </main>;
   }
-  if(view==="history") return <><HistoryScreen source={source} onPurchase={()=>setSheet(true)}/>{sheetView}</>;
+  if(view==="history") return <><HistoryScreen moves={moves} cards={cards} source={source} onPurchase={()=>setSheet(true)}/>{sheetView}</>;
   if(view==="payments") return <PaymentsScreen empty={false}/>;
   if(view==="more") return <MoreScreen>
     <section className="kei-stack">

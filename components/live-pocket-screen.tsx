@@ -1,5 +1,8 @@
 "use client";
 
+import {MoveScreen} from "./move-screen";
+import {accountPockets} from "@/lib/account-pockets";
+import {readMoves,applyMoves,adjusted} from "@/lib/moves";
 import {Appearance, SymbolIcon} from "./pocket-appearance";
 import {initial,readStyle,saveStyle} from "@/lib/pocket-symbols";
 import Link from "next/link";
@@ -91,7 +94,12 @@ function AuthenticatedPockets({ client, userId, screen, id, source }: {
   screen: Screen;
   id?: string;
 }) {
-  const view = useSearchParams().get("view");
+  const storage="mozhno-moves:"+userId;
+  const [moves,update]=useState(()=>readMoves(storage));
+  const params=useSearchParams();
+  const view=params.get("view");
+  const llm=params.get("llm");
+  const demo=llm==="loading"||llm==="timeout"||llm==="error"?llm:undefined;
   const [load, setLoad] = useState<LoadState>({ kind: "loading" });
   const [attempt, setAttempt] = useState(0);
   const [signingOut, setSigningOut] = useState(false);
@@ -102,10 +110,8 @@ function AuthenticatedPockets({ client, userId, screen, id, source }: {
     async function read() {
       const profile = client.from("profiles").select("role").eq("id", userId).single();
       const pockets = client.from("pockets").select(pocketFields);
-      const shouldReadDetails = Boolean(id && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id));
-      const request = screen === "list"
-        ? pockets.order("created_at", { ascending: false }).order("id")
-        : shouldReadDetails ? pockets.eq("id", id) : Promise.resolve({ data: [], error: null });
+      const request = screen==="new" ? Promise.resolve({data:[],error:null})
+        : pockets.order("created_at", { ascending: false }).order("id");
 
       try {
         const [profileResult, pocketResult] = await Promise.all([profile, request]);
@@ -139,26 +145,34 @@ function AuthenticatedPockets({ client, userId, screen, id, source }: {
   }
 
   const isClient = load.kind === "ready" && load.role === "client";
+  const rows=load.kind==="ready"?load.pockets:[];
+  const base=accountPockets(source,rows);
+  const cards=applyMoves(base,moves);
+  if(isClient&&screen!=="new"&&!cards)return <main className="accounts-page">
+    <p role="alert">Состав кармашков изменился. Учебные перемещения не совпадают с текущими остатками.</p>
+    <MozhnoButton onClick={()=>{if(confirm("Сбросить только учебные перемещения в этом браузере?")){localStorage.removeItem(storage);update([])}}}>Сбросить учебные перемещения</MozhnoButton>
+  </main>;
   if (isClient && screen === "list" && view !== "accounts") {
-    return <KeiFlow key={view} view={view} client={client} source={source}
+    return <KeiFlow moves={moves} cards={cards??base} key={view} view={view} client={client} source={source}
       onExit={signOut} exiting={signingOut} exitError={signOutError} />;
   }
   if (isClient && screen==="list" && load.kind==="ready") {
-    return <AccountsScreen source={source} saved={load.pockets} client={client}/>;
+    return <AccountsScreen storage={storage} moves={moves} update={update} source={source} saved={load.pockets} client={client}/>;
   }
-  const pocket = load.kind === "ready" ? load.pockets[0] : undefined;
+  const free=cards?.find(p=>p.id==="free");
+  if(free)free.meta="сегодня ~"+formatRubles(adjusted(source,moves).daily);
+  const row=rows.find(p=>p.id===id);
+  const card=cards?.find(p=>p.id===id);
+  const pocket=row&&isClient&&card?{...row,amount_rubles:card.amountRubles}:row;
 
   if(load.kind==="loading") return <main className="accounts-page"><p role="status">Загружаем данные…</p></main>;
   if(isClient && (screen==="new" || (screen==="edit" && pocket))){
-    return <main className="accounts-page pocket-form goal-editor"><PocketForm client={client} pocket={pocket}/></main>;
+    return <main className="accounts-page pocket-form goal-editor"><PocketForm client={client} pocket={pocket} hasHistory={moves.some(m=>m.from===id||m.to===id)}/></main>;
   }
-  if(isClient && screen==="detail" && pocket){
-    return <main className="accounts-page goal-detail">
-      <nav><Link className="goal-back" aria-label="Назад к счетам" href="/?view=accounts"><img src="/mozhno/item-chevron.svg" alt=""/></Link>
-        <Link aria-label="Настройки кармашка" href={"/pockets/"+pocket.id+"/settings"}>⚙</Link></nav>
-      <h1 className="type-title-l">{pocket.name}<SymbolIcon value={readStyle(pocket.id)}/></h1>
-      <PocketSummary pocket={pocket} client={client} allowEdit/>
-    </main>;
+  if(isClient && screen==="detail" && cards && card){
+    return <MoveScreen initial={params.get("action")==="move"?"out":undefined} storage={storage} moves={moves} update={update} cards={cards} id={card.id}>
+      {pocket&&<PocketSummary demo={demo} pocket={pocket} client={client} allowEdit/>}
+    </MoveScreen>;
   }
   return <main className="accounts-page">
     <header className="accounts-page__header">
@@ -210,14 +224,14 @@ function installments(sum:number){
   return sum%2 ? "С двух зарплат "+formatRubles(Math.ceil(sum/2))+" и "+formatRubles(Math.floor(sum/2)) : "С двух зарплат по "+formatRubles(sum/2);
 }
 
-function PocketSummary({ pocket, allowEdit, client }: { client: PocketClient; pocket: LivePocket; allowEdit: boolean }) {
+function PocketSummary({ pocket, allowEdit, client,demo }: {demo?:"loading"|"timeout"|"error"; client: PocketClient; pocket: LivePocket; allowEdit: boolean }) {
   return <>
-    <section className="product-panel accounts-page__header" aria-label="Баланс">
+    {!allowEdit&&<section className="product-panel accounts-page__header" aria-label="Баланс">
       <p className="type-caption accounts-page__note">В кармашке</p>
       <p className="type-display-amount">{formatRubles(pocket.amount_rubles)}</p>
-    </section>
+    </section>}
     <section className="product-panel accounts-page__header">
-      <h2 className="type-title-s">Цель</h2>
+      <h2 className="type-title-s">{allowEdit?"Цель накопления":"Цель"}</h2>
       <p>{formatRubles(pocket.target_rubles)}</p>
       {allowEdit && pocket.target_rubles>pocket.amount_rubles && <p>{readStyle(pocket.id).split?installments(pocket.target_rubles-pocket.amount_rubles):"Сразу из «Свободно»"}</p>}
       {pocket.target_date && <p className="type-caption accounts-page__note">
@@ -226,11 +240,11 @@ function PocketSummary({ pocket, allowEdit, client }: { client: PocketClient; po
         }).format(new Date(pocket.target_date))}</time>
       </p>}
     </section>
-    {allowEdit && <PocketProgress client={client} amount={pocket.amount_rubles} target={pocket.target_rubles} />}
+    {allowEdit && <PocketProgress key={demo??"normal"} demo={demo} client={client} amount={pocket.amount_rubles} target={pocket.target_rubles} />}
   </>;
 }
 
-function PocketForm({ client, pocket }: { client: PocketClient; pocket?: LivePocket }) {
+function PocketForm({ client, pocket,hasHistory }: {hasHistory?:boolean; client: PocketClient; pocket?: LivePocket }) {
   const router = useRouter();
   const [name, setName] = useState(pocket?.name ?? "");
   const [target, setTarget] = useState(pocket?.target_rubles.toString() ?? "");
@@ -333,7 +347,7 @@ function PocketForm({ client, pocket }: { client: PocketClient; pocket?: LivePoc
       <MozhnoButton type="submit" size="l" disabled={busy || confirmDelete || invalid}>{busy?"Сохраняю…":pocket?"Сохранить":"Создать кармашек"}</MozhnoButton>
       {!pocket&&!filled&&<MozhnoButton variant="text" onClick={()=>{setError("");setWords(true)}}>Рассказать Кэи словами</MozhnoButton>}
     </form>
-    {pocket?.amount_rubles === 0 && (confirmDelete
+    {!hasHistory && pocket?.amount_rubles === 0 && (confirmDelete
       ? <section className="product-panel accounts-page__header" aria-label="Удаление кармашка">
         <p>Удалить «{pocket.name}»? Восстановить кармашек будет нельзя.</p>
         <MozhnoButton variant="secondary" onClick={() => setConfirmDelete(false)} disabled={busy}>Отмена</MozhnoButton>

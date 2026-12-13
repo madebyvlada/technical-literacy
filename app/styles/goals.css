@@ -34,3 +34,17 @@
 .goal-toast {position:fixed;bottom:110px;width:min(361px,100% - 32px);background:var(--color-text-primary);color:white;display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-radius:24px;font-size:14px;gap:12px;z-index:10}
 .goal-toast span {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .goal-toast button {font-weight:700}
+.move-form {overflow-wrap:anywhere}
+.move-form .goal-back img {transform:none}
+.move-form nav {min-height:44px}
+.move-form nav img {width:22px;height:22px}
+.move-form nav a:last-child img {margin-left:auto}
+.move-field button,.move-choice {display:flex;align-items:center;justify-content:space-between;text-align:left;width:100%;padding:16px;gap:12px;min-height:56px}
+.move-choice {border-bottom:1px solid var(--color-border-divider);padding-inline:0}
+.move-choice:last-child {border:none}
+.move-choice strong,.move-choice>small {white-space:nowrap}
+.move-field button {border:1px solid var(--field-border);border-radius:var(--radius-full);margin-top:8px}
+.move-field button:disabled {background:var(--color-bg-app);border-color:transparent}
+.move-form small {display:block;color:var(--color-text-secondary);margin-top:4px}
+.move-actions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.move-actions .mozhno-button {padding-inline:4px}
