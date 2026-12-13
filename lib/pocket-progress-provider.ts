@@ -4,11 +4,27 @@ import { progressInstructions, stageDescriptions, type GigaChatResult } from "./
 export type ProgressExplanation = {
   source: "model" | "fixture" | "calculation";
   text: string;
-  reason?: "disabled" | "timeout" | "unavailable";
+  reason?: "disabled" | "timeout" | "unavailable" | "mismatch";
 };
 
 function usableText(text: string | undefined): text is string {
   return Boolean(text && text.length <= 160 && !/[\d\r\n]/u.test(text));
+}
+
+// A conservative language check, never the source of a balance or stage.
+function checked(stage: ProgressStage, text: string): ProgressExplanation {
+  const has = (pattern: RegExp) => pattern.test(text.toLowerCase());
+  const half = has(/половин/);
+  const agrees = {
+    empty: has(/не (нач|запущ)|пока нет/) && !half,
+    started: half && has(/не (пройд|достиг)|меньше половин|до половины/) && !has(/близк/),
+    halfway: half && has(/преодолен|пройден|позади|достигнут/) && !has(/не (преодолен|пройден|достигнут)/),
+    close: !half && has(/близк|осталось (совсем )?немного/) && !has(/не близк/),
+    reached: !half && has(/цель достигнута|ровно столько/) && !has(/не достиг|больше/),
+    exceeded: !half && has(/больше|сверх|превыш|перевыполн/) && !has(/не (больше|превыш)/),
+  };
+  return agrees[stage] ? { source: "model", text }
+    : { source: "calculation", reason: "mismatch", text: progressCopy[stage] };
 }
 
 export async function explainProgress(
@@ -28,7 +44,7 @@ export async function explainProgress(
     if (!options.gigachat) return { source: "calculation", reason: "disabled", text: localText };
     const result = await options.gigachat(stage, options.signal);
     if (result.kind === "answer" && result.finished && usableText(result.text)) {
-      return { source: "model", text: result.text };
+      return checked(stage, result.text);
     }
     return { source: "calculation", reason: result.kind === "timeout" ? "timeout" : "unavailable", text: localText };
   }
@@ -60,7 +76,7 @@ export async function explainProgress(
       .filter((part) => part.type === "output_text")
       .map((part) => part.text ?? "").join(" ").trim();
     if (payload.status === "completed" && usableText(text)) {
-      return { source: "model", text };
+      return checked(stage, text);
     }
   } catch {
     if (signal.aborted) return { source: "calculation", reason: "timeout", text: localText };

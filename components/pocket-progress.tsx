@@ -55,6 +55,7 @@ export function PocketProgress({ amount, target, demo, client }: { amount: numbe
         <p className="type-caption accounts-page__note">
           {state.source === "model" && "Объяснение ИИ"}
           {state.source === "fixture" && "Учебная заглушка · без вызова ИИ"}
+          {state.reason === "mismatch" && "Ответ ИИ не прошёл проверку · показываю расчёт"}
           {state.reason === "disabled" && "Обычный расчёт · ИИ не подключён"}
           {state.reason === "timeout" && "Модель не ответила вовремя · обычный расчёт"}
           {state.reason === "unavailable" && "Объяснение ИИ недоступно · обычный расчёт"}

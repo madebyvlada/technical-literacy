@@ -80,3 +80,19 @@ describe("GigaChat progress adapter", () => {
       .toMatchObject({ source: "calculation", reason: "disabled" });
   });
 });
+
+it.each([
+  ["empty", "Этап накопления пока не запущен.", "model"],
+  ["started", "Накоплено лишь половина, до цели ещё близко.", "calculation"],
+  ["halfway", "Уже преодолена половина пути, но цель пока далека.", "model"],
+  ["close", "Цель близка, но пока не достигнута.", "model"],
+  ["reached", "Не удалось определить этап.", "calculation"],
+  ["exceeded", "Накоплена уже половина до цели.", "calculation"],
+] as const)("checks stage-v2 response for %s", async (stage,text,source)=>{
+  const result=await explainProgress(stage,{mode:"gigachat",gigachat:async()=>({kind:"answer",model:"fixture",finished:true,text})});
+  expect(result.source).toBe(source);
+  if(source==="calculation"){
+    expect(result.reason).toBe("mismatch");
+    expect(result.text).not.toBe(text);
+  }
+});
