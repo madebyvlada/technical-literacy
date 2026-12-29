@@ -1,0 +1,102 @@
+@import url("https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,400;1,500&family=Nunito:wght@400;500;600;700&display=swap");
+
+/*
+ * «Можно» Design System — Single Source of Truth (Tokens)
+ * Scoped cleanly on .mz-system so legacy routes stay untouched.
+ * Ready to map 1-to-1 to SwiftUI Color / Font / Spacing / Radius tokens.
+ */
+
+.mz-system {
+  /* Surfaces */
+  --mz-surface-canvas: #ffffff;
+  --mz-surface-card: #ffffff;
+  --mz-surface-soft: #f5f7f6;
+  --mz-surface-user: #eaf5ff;
+  --mz-surface-selected: #f5fce4;
+  --mz-surface-idle-btn: #eef1ef;
+  --mz-ink-idle-btn: #8a928e;
+  /* Solid Porcelain Pill & Tab Bar Tokens (zero glass/translucency) */
+  --mz-surface-pill: #ffffff;
+  --mz-surface-tab-active: #f1f3f2;
+  --mz-surface-undone: #faf9f7;
+  --mz-surface-kbd: #d6dae0;
+  --mz-surface-kbd-key: #ffffff;
+  --mz-surface-kbd-alt: #b9c0ca;
+
+  /* Ink */
+  --mz-ink-primary: #121413;
+  --mz-ink-secondary: #5d6360;
+  --mz-ink-tertiary: #969e9a;
+  --mz-ink-inverse: #ffffff;
+
+  /* Borders */
+  --mz-border-subtle: rgba(18, 20, 19, 0.08);
+  --mz-border-default: rgba(18, 20, 19, 0.13);
+  --mz-border-focus: rgba(18, 20, 19, 0.30);
+  --mz-focus-ring: rgba(18, 20, 19, 0.055);
+  --mz-border-glass: rgba(18, 20, 19, 0.065);
+  --mz-border-user: rgba(164, 220, 255, 0.42);
+
+  /* Primary Brand Accent — Soft Airy Lime (AAA contrast with #121413 ink) */
+  --mz-accent: #d4f476;
+  --mz-accent-hover: #c6ec5c;
+  --mz-accent-border: #bce44e;
+  --mz-accent-cta-border: rgba(176, 214, 64, 0.48);
+  --mz-accent-cta-shadow: 0 6px 18px -8px rgba(146, 186, 36, 0.42);
+  --mz-accent-ring: rgba(212, 244, 118, 0.36);
+  --mz-accent-pulse: rgba(212, 244, 118, 0.72);
+  --mz-accent-soft: #f2fad9;
+  --mz-accent-ink: #121413;
+
+  /* Semantic */
+  --mz-positive: #157750;
+  --mz-warning: #d43538;
+  --mz-undone-border: rgba(18, 20, 19, 0.11);
+
+  /* Living Sky Palette (lighter airy blue + fresh lime + mint bridge) */
+  --mz-sky-a: #a4dcff;
+  --mz-sky-b: #e4f8a4;
+  --mz-sky-c: #c2f4e4;
+  --mz-sky-op: 0.78;
+
+  /* Kei Butterfly Totem Palette (locked coral, реф №29) */
+  --mz-kei-core: #fff4d4;
+  --mz-kei-inner: #ffab62;
+  --mz-kei-mid: #ff603d;
+  --mz-kei-edge: #ff483b;
+  --mz-kei-tip: #ff9b85;
+  --mz-kei-body: #e35036;
+  --mz-ring-1: 255 112 82;
+  --mz-ring-2: 64 122 221;
+
+  /* Typography */
+  --mz-font-display: "Playfair Display", Georgia, serif;
+  --mz-font-ui: ui-rounded, "SF Pro Rounded", "Nunito", -apple-system, BlinkMacSystemFont, sans-serif;
+  --mz-text-display: 35px;
+  --mz-text-title: 23px;
+  --mz-text-body: 15px;
+  --mz-text-sub: 13.5px;
+  --mz-text-micro: 10px;
+
+  /* Spacing (4pt base) */
+  --mz-space-1: 4px;
+  --mz-space-2: 8px;
+  --mz-space-3: 12px;
+  --mz-space-4: 16px;
+  --mz-space-5: 20px;
+  --mz-space-6: 24px;
+
+  /* Radii */
+  --mz-radius-pill: 999px;
+  --mz-radius-card: 22px;
+  --mz-radius-opt: 16px;
+  --mz-radius-key: 6px;
+
+  /* Elevation */
+  --mz-shadow-card: 0 1px 2px rgba(18, 20, 19, 0.03), 0 10px 26px -14px rgba(18, 20, 19, 0.11);
+  --mz-shadow-pill: 0 1px 2px rgba(18, 20, 19, 0.03), 0 10px 24px -14px rgba(18, 20, 19, 0.12);
+
+  /* Motion */
+  --mz-ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+  --mz-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
