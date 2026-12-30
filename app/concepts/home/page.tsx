@@ -3,8 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import {
   ActionEventCard,
+  ChatHistoryDrawer,
   ComposerBar,
-  DailyLimitPill,
   IOSKeyboard,
   KeiButterfly,
   LiquidGlassTabBar,
@@ -12,6 +12,7 @@ import {
   PurchaseDecisionCard,
   ReceiptCard,
   type ChatMessage,
+  type ChatThread,
   type KeiMood,
   type PurchaseOption,
   type TabId,
@@ -93,20 +94,60 @@ const MOOD_COPY: Record<KeiMood, { title: string; subtitle: string }> = {
 const KIT_TOKENS = [
   { label: "Главный акцент", hex: "#D4F476" },
   { label: "Сообщения", hex: "#EAF5FF" },
-  { label: "Небо", hex: "#A4DCFF" },
-  { label: "Лайм", hex: "#E4F8A4" },
-  { label: "Кэи", hex: "#FF603D" },
+  { label: "Небо (край)", hex: "#7CCBFF" },
+  { label: "Лайм (край)", hex: "#C4F576" },
+  { label: "Кэи", hex: "#FF5E3A" },
+];
+
+const INITIAL_THREADS: ChatThread[] = [
+  {
+    id: "sneakers",
+    group: "Сегодня",
+    title: "Кроссовки за 5\u00a0000\u00a0₽",
+    preview: "Можно, цели на месте",
+    query: "Можно кроссовки за 5 000 ₽?",
+    headline: "Можно, цели на месте",
+    body: "Выбери, откуда списать 5 000 ₽ — сразу покажу, сколько останется на каждый день до зарплаты.",
+    interactivePurchase: true,
+  },
+  {
+    id: "salary",
+    group: "Вчера",
+    title: "Хватит до зарплаты?",
+    preview: "Да, остаётся ~1\u00a0200\u00a0₽ в день",
+    query: "Хватит до зарплаты?",
+    headline: "Да, спокойно",
+    body: "Аренду 25 000 ₽ уже перевела под 13%. До зарплаты остаётся около 1 200 ₽ на каждый день.",
+  },
+  {
+    id: "vacation",
+    group: "Вчера",
+    title: "Накопить на отпуск к июню",
+    preview: "По 6\u00a0000\u00a0₽ с каждой зарплаты",
+    query: "Успею накопить на отпуск к июню?",
+    headline: "Успеем к июню",
+    body: "Сейчас в кармашке 6 000 ₽ из 30 000 ₽. Если откладывать по 6 000 ₽ в день зарплаты, сумма соберётся вовремя.",
+  },
+  {
+    id: "subs",
+    group: "На прошлой неделе",
+    title: "Подписки за октябрь",
+    preview: "Нашла 2 редкие на 690\u00a0₽",
+    query: "Есть ли лишние подписки?",
+    headline: "Две подписки почти не открывались",
+    body: "Музыка и облако списались на 690 ₽, но ты ими почти не пользовалась. Могу напомнить перед следующим списанием.",
+  },
 ];
 
 const KIT_COMPONENTS = [
   "LivingLightSky",
   "KeiButterfly",
-  "DailyLimitPill",
   "ActionEventCard",
   "ComposerBar",
   "LiquidGlassTabBar",
   "IOSKeyboard",
   "PurchaseDecisionCard",
+  "ChatHistoryDrawer",
 ];
 
 export default function HomeConceptPage() {
@@ -123,7 +164,9 @@ export default function HomeConceptPage() {
   const [promptVisible, setPromptVisible] = useState(true);
 
   // Chat state
-  const [chatQuery, setChatQuery] = useState("Можно кроссовки за 5 000 ₽?");
+  const [threads, setThreads] = useState<ChatThread[]>(INITIAL_THREADS);
+  const [activeThreadId, setActiveThreadId] = useState<string>("sneakers");
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const [selectedOptId, setSelectedOptId] = useState<string>("mixed");
   const [confirmed, setConfirmed] = useState(false);
   const [chatPostponed, setChatPostponed] = useState(false);
@@ -132,7 +175,11 @@ export default function HomeConceptPage() {
 
   const inputRef = useRef<HTMLInputElement | null>(null);
   const replyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const chatEndRef = useRef<HTMLDivElement | null>(null);
+  const chatScrollRef = useRef<HTMLDivElement | null>(null);
+  const prevViewRef = useRef<ScreenView>(view);
+
+  const activeThread = threads.find((t) => t.id === activeThreadId) ?? threads[0];
+  const isPurchaseThread = Boolean(activeThread.interactivePurchase);
 
   const selectedOpt = PURCHASE_OPTIONS.find((o) => o.id === selectedOptId) ?? PURCHASE_OPTIONS[0];
   const hasDraft = draft.trim().length > 0;
@@ -176,8 +223,13 @@ export default function HomeConceptPage() {
 
   useEffect(() => {
     if (view === "chat") {
-      chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
+      const justOpened = prevViewRef.current !== "chat";
+      const el = chatScrollRef.current;
+      if (el) {
+        el.scrollTo({ top: el.scrollHeight, behavior: justOpened ? "auto" : "smooth" });
+      }
     }
+    prevViewRef.current = view;
   }, [extraMessages, chatThinking, confirmed, view]);
 
   function closeKeyboard() {
@@ -227,11 +279,29 @@ export default function HomeConceptPage() {
     const query = clean === "Спроси Кэи…" ? "Можно кроссовки за 5 000 ₽?" : clean;
     setDraft("");
     closeKeyboard();
-    setChatQuery(query);
+    setDrawerOpen(false);
     setConfirmed(false);
     setChatPostponed(false);
     setExtraMessages([]);
     setManualMood("calm");
+
+    if (query.toLowerCase().includes("кроссовки")) {
+      setActiveThreadId("sneakers");
+    } else {
+      const id = `thread-${Date.now()}`;
+      const newThread: ChatThread = {
+        id,
+        group: "Сегодня",
+        title: query.replace(/\?$/, "").trim(),
+        preview: "Цели не сдвинутся",
+        query,
+        headline: "Сейчас посмотрим",
+        body: "Сверила свободные деньги и цели: аренда и отпуск остаются на месте. Можно уточнить сумму или срок прямо здесь.",
+      };
+      setThreads((prev) => [newThread, ...prev]);
+      setActiveThreadId(id);
+    }
+
     setView("chat");
     setChatThinking(true);
     replyTimerRef.current = setTimeout(() => {
@@ -277,6 +347,27 @@ export default function HomeConceptPage() {
     }, 2200);
   }
 
+  function handlePostponeCurrent() {
+    setChatPostponed(true);
+  }
+
+  function handleSelectThread(thread: ChatThread) {
+    if (replyTimerRef.current) clearTimeout(replyTimerRef.current);
+    setDrawerOpen(false);
+    closeKeyboard();
+    setActiveThreadId(thread.id);
+    setExtraMessages([]);
+    setChatThinking(false);
+    if (!thread.interactivePurchase) {
+      setConfirmed(false);
+      setChatPostponed(false);
+      setManualMood("calm");
+    } else {
+      setManualMood(confirmed ? "happy" : "calm");
+    }
+    setView("chat");
+  }
+
   function handleKeiTap() {
     if (replyTimerRef.current) clearTimeout(replyTimerRef.current);
     setManualMood("happy");
@@ -295,7 +386,7 @@ export default function HomeConceptPage() {
   }
 
   const copy = MOOD_COPY[effectiveMood];
-  const butterflySize = keyboardOpen ? 108 : 144;
+  const butterflySize = keyboardOpen ? 124 : 168;
 
   return (
     <main className="hm-root mz-system">
@@ -418,9 +509,21 @@ export default function HomeConceptPage() {
           {view === "home" ? (
             <>
               <div className="hm-body">
-                <div className="hm-top-row">
-                  <DailyLimitPill />
-                </div>
+                <header className="hm-home-header">
+                  <button
+                    type="button"
+                    className="hm-bare-icon-btn"
+                    aria-label="Диалоги с Кэи"
+                    onClick={() => {
+                      closeKeyboard();
+                      setDrawerOpen(true);
+                    }}
+                  >
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                      <path d="M4 9h16M4 15.5h10" />
+                    </svg>
+                  </button>
+                </header>
 
                 <div
                   className="hm-center"
@@ -503,24 +606,27 @@ export default function HomeConceptPage() {
                 </div>
 
                 <div className="hm-chat-avatar" aria-label="Аватар Кэи">
-                  <KeiButterfly mood={effectiveMood} size={40} onTap={handleKeiTap} />
+                  <KeiButterfly mood={effectiveMood} size={42} onTap={handleKeiTap} />
                 </div>
               </header>
 
               <div
+                ref={chatScrollRef}
                 className="hm-chat-scroll"
                 onClick={() => {
                   if (keyboardOpen) closeKeyboard();
                 }}
               >
-                <div className="hm-msg-user">{chatQuery}</div>
+                <div className="hm-chat-date">{activeThread.group}</div>
+
+                <div className="hm-msg-user">{activeThread.query}</div>
 
                 {chatThinking && extraMessages.length === 0 ? (
                   <div className="hm-msg-thinking">
                     <KeiButterfly mood="thinking" size={30} />
                     <span>Проверяю свободные деньги и цели…</span>
                   </div>
-                ) : (
+                ) : isPurchaseThread ? (
                   <div className="hm-msg-kei">
                     <h2 className="hm-msg-kei__headline">
                       {confirmed
@@ -533,7 +639,7 @@ export default function HomeConceptPage() {
                       {confirmed
                         ? `Списала 5 000 ₽ (${selectedOpt.title}). До зарплаты остаётся ${selectedOpt.dailyNum} в день.`
                         : chatPostponed
-                          ? "Деньги не трогала. Напомню про кроссовки ближе к зарплате."
+                          ? "Деньги не трогала. Сохранила покупку в «Счета» — напомню ближе к зарплате."
                           : selectedOpt.verdictBody}
                     </p>
 
@@ -549,7 +655,7 @@ export default function HomeConceptPage() {
                         selectedId={selectedOptId}
                         onSelect={setSelectedOptId}
                         onConfirm={handleConfirmPurchase}
-                        onPostpone={() => setChatPostponed(true)}
+                        onPostpone={handlePostponeCurrent}
                         onDismiss={() => {
                           closeKeyboard();
                           setView("home");
@@ -567,6 +673,11 @@ export default function HomeConceptPage() {
                         </button>
                       </div>
                     )}
+                  </div>
+                ) : (
+                  <div className="hm-msg-kei">
+                    <h2 className="hm-msg-kei__headline">{activeThread.headline}</h2>
+                    <p className="hm-msg-kei__text hm-msg-kei__text--ink">{activeThread.body}</p>
                   </div>
                 )}
 
@@ -586,8 +697,6 @@ export default function HomeConceptPage() {
                     <span>Думаю…</span>
                   </div>
                 )}
-
-                <div ref={chatEndRef} />
               </div>
 
               <div className="hm-bottom hm-bottom--tight" data-keyboard={keyboardOpen ? "true" : "false"}>
@@ -622,6 +731,14 @@ export default function HomeConceptPage() {
             onSpace={() => handleKbdKey(" ")}
             onSubmit={view === "home" ? handleSendHome : handleSendChat}
             onDismiss={closeKeyboard}
+          />
+
+          <ChatHistoryDrawer
+            open={drawerOpen}
+            threads={threads}
+            activeThreadId={activeThreadId}
+            onClose={() => setDrawerOpen(false)}
+            onSelectThread={handleSelectThread}
           />
 
           <div className="hm-home-bar" data-kbd={keyboardOpen ? "true" : "false"} aria-hidden="true">

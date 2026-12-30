@@ -1,24 +1,37 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import type { KeiMood } from "./types";
+import type { ButterflyPalette, KeiMood } from "./types";
 
-const CORAL_BUTTERFLY = {
-  core: "#fff4d4",
-  inner: "#ffab62",
-  mid: "#ff603d",
-  edge: "#ff483b",
-  tip: "#ff9b85",
-  body: "#e35036",
+const CORAL_BUTTERFLY: ButterflyPalette = {
+  core: "#ff5424",
+  inner: "#ff7e4e",
+  mid: "#ff6248",
+  edge: "#ff9cb8",
+  tip: "#ffd2b4",
+  body: "#e24d42",
 };
 
+/**
+ * Anatomically grounded 4-wing 3/4-profile abstract gradient butterfly (pin №29 vibe):
+ * - Single thorax hinge at (130, 124), tilted naturally along flight axis
+ * - Near (left) forewing: broad silky teardrop sweeping up-left to (40, 42)
+ * - Near (left) hindwing: rounded overlapping fan tucked seamlessly beneath forewing with soft teardrop tail
+ * - Far (right) forewing: properly foreshortened (~65% width) rising behind thorax to (194, 48)
+ * - Far (right) hindwing: 4th wing foreshortened (~65% width) tucked smoothly beneath far forewing
+ * - Zero background colored shadow: pure #FFFFFF air surrounds Kei cleanly
+ */
 export function KeiButterfly({
   mood,
-  size = 144,
+  size = 168,
+  palette,
+  crisp = false,
   onTap,
 }: {
   mood: KeiMood;
   size?: number;
+  palette?: ButterflyPalette;
+  crisp?: boolean;
   onTap?: () => void;
 }) {
   const rawId = useId();
@@ -32,9 +45,13 @@ export function KeiButterfly({
     };
   }, []);
 
-  const colors = CORAL_BUTTERFLY;
+  const colors = palette ?? CORAL_BUTTERFLY;
   const isMini = size < 56;
-  const blurScale = isMini ? 0.45 : 1;
+  const blurScale = isMini ? 0.42 : 1;
+  const nearBlur = (crisp ? 0.55 : 1.25) * blurScale;
+  const farBlur = (crisp ? 0.95 : 1.9) * blurScale;
+  const softBlur = (crisp ? 1.8 : 3.2) * blurScale;
+  const coreBlur = (crisp ? 1.2 : 2.6) * blurScale;
 
   function handleClick() {
     if (!onTap) return;
@@ -43,21 +60,6 @@ export function KeiButterfly({
     burstTimerRef.current = setTimeout(() => setBursting(false), 780);
     onTap();
   }
-
-  const gFrontUp = `${uid}-fu`;
-  const gFrontLow = `${uid}-fl`;
-  const gBackUp = `${uid}-bu`;
-  const gBackLow = `${uid}-bl`;
-  const gCoreGlow = `${uid}-cg`;
-  const gAura = `${uid}-au`;
-  const gTip = `${uid}-tp`;
-  const gAnt = `${uid}-an`;
-
-  const fAura = `${uid}-fa`;
-  const fBack = `${uid}-fb`;
-  const fSoft = `${uid}-fs`;
-  const fSilk = `${uid}-fk`;
-  const fCore = `${uid}-fc`;
 
   return (
     <div
@@ -87,225 +89,177 @@ export function KeiButterfly({
       <div className="mz-bf-hover">
         <svg
           className="mz-bf-svg"
-          viewBox="0 0 220 220"
+          viewBox="0 0 240 240"
           fill="none"
           overflow="visible"
           aria-hidden="true"
         >
           <defs>
-            <filter id={fAura} x="-55%" y="-55%" width="210%" height="210%">
-              <feGaussianBlur stdDeviation={13 * blurScale} />
+            <filter id={`${uid}-nf`} x="-40%" y="-40%" width="180%" height="180%">
+              <feGaussianBlur stdDeviation={nearBlur} />
             </filter>
-            <filter id={fSoft} x="-45%" y="-45%" width="190%" height="190%">
-              <feGaussianBlur stdDeviation={3.6 * blurScale} />
+            <filter id={`${uid}-ff`} x="-45%" y="-45%" width="190%" height="190%">
+              <feGaussianBlur stdDeviation={farBlur} />
             </filter>
-            <filter id={fBack} x="-40%" y="-40%" width="180%" height="180%">
-              <feGaussianBlur stdDeviation={1.8 * blurScale} />
+            <filter id={`${uid}-sf`} x="-50%" y="-50%" width="200%" height="200%">
+              <feGaussianBlur stdDeviation={softBlur} />
             </filter>
-            <filter id={fSilk} x="-35%" y="-35%" width="170%" height="170%">
-              <feGaussianBlur stdDeviation={1.15 * blurScale} />
-            </filter>
-            <filter id={fCore} x="-40%" y="-40%" width="180%" height="180%">
-              <feGaussianBlur stdDeviation={1.0 * blurScale} />
+            <filter id={`${uid}-cf`} x="-50%" y="-50%" width="200%" height="200%">
+              <feGaussianBlur stdDeviation={coreBlur} />
             </filter>
 
-            <radialGradient id={gAura} cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stopColor={colors.inner} stopOpacity="0.46" />
-              <stop offset="48%" stopColor={colors.mid} stopOpacity="0.20" />
-              <stop offset="100%" stopColor={colors.tip} stopOpacity="0" />
-            </radialGradient>
-
-            <radialGradient id={gFrontUp} cx="94%" cy="90%" r="108%" fx="88%" fy="84%">
+            {/* Near upper forewing: hot coral heart -> warm peach -> rosy edge */}
+            <radialGradient id={`${uid}-nf-g`} cx="86%" cy="88%" r="102%" fx="82%" fy="84%">
               <stop offset="0%" stopColor={colors.core} stopOpacity="0.98" />
-              <stop offset="22%" stopColor={colors.inner} stopOpacity="0.94" />
-              <stop offset="50%" stopColor={colors.mid} stopOpacity="0.92" />
-              <stop offset="76%" stopColor={colors.edge} stopOpacity="0.82" />
-              <stop offset="100%" stopColor={colors.tip} stopOpacity="0.18" />
+              <stop offset="28%" stopColor={colors.inner} stopOpacity="0.92" />
+              <stop offset="62%" stopColor={colors.mid} stopOpacity="0.82" />
+              <stop offset="100%" stopColor={colors.edge} stopOpacity="0.46" />
             </radialGradient>
 
-            <radialGradient id={gFrontLow} cx="88%" cy="18%" r="104%" fx="84%" fy="24%">
+            {/* Near lower hindwing */}
+            <radialGradient id={`${uid}-nh-g`} cx="82%" cy="18%" r="98%" fx="78%" fy="22%">
               <stop offset="0%" stopColor={colors.core} stopOpacity="0.96" />
-              <stop offset="26%" stopColor={colors.inner} stopOpacity="0.92" />
-              <stop offset="56%" stopColor={colors.mid} stopOpacity="0.88" />
-              <stop offset="82%" stopColor={colors.edge} stopOpacity="0.72" />
-              <stop offset="100%" stopColor={colors.tip} stopOpacity="0.14" />
+              <stop offset="32%" stopColor={colors.inner} stopOpacity="0.86" />
+              <stop offset="68%" stopColor={colors.edge} stopOpacity="0.62" />
+              <stop offset="100%" stopColor={colors.edge} stopOpacity="0.22" />
             </radialGradient>
 
-            <radialGradient id={gBackUp} cx="8%" cy="90%" r="108%" fx="14%" fy="84%">
-              <stop offset="0%" stopColor={colors.core} stopOpacity="0.96" />
-              <stop offset="24%" stopColor={colors.inner} stopOpacity="0.92" />
-              <stop offset="52%" stopColor={colors.mid} stopOpacity="0.88" />
-              <stop offset="78%" stopColor={colors.edge} stopOpacity="0.72" />
-              <stop offset="100%" stopColor={colors.tip} stopOpacity="0.16" />
+            {/* Far upper forewing (foreshortened in 3/4 view) */}
+            <linearGradient id={`${uid}-ff-g`} x1="8%" y1="90%" x2="92%" y2="12%">
+              <stop offset="0%" stopColor={colors.core} stopOpacity="0.92" />
+              <stop offset="48%" stopColor={colors.inner} stopOpacity="0.80" />
+              <stop offset="100%" stopColor={colors.edge} stopOpacity="0.44" />
+            </linearGradient>
+
+            {/* Far lower hindwing (4th wing, softly tucked behind body) */}
+            <radialGradient id={`${uid}-fh-g`} cx="18%" cy="16%" r="96%" fx="22%" fy="22%">
+              <stop offset="0%" stopColor={colors.core} stopOpacity="0.88" />
+              <stop offset="42%" stopColor={colors.inner} stopOpacity="0.72" />
+              <stop offset="80%" stopColor={colors.edge} stopOpacity="0.46" />
+              <stop offset="100%" stopColor={colors.edge} stopOpacity="0.16" />
             </radialGradient>
 
-            <radialGradient id={gBackLow} cx="12%" cy="18%" r="104%" fx="16%" fy="24%">
-              <stop offset="0%" stopColor={colors.core} stopOpacity="0.94" />
-              <stop offset="26%" stopColor={colors.inner} stopOpacity="0.90" />
-              <stop offset="56%" stopColor={colors.mid} stopOpacity="0.84" />
-              <stop offset="82%" stopColor={colors.edge} stopOpacity="0.68" />
-              <stop offset="100%" stopColor={colors.tip} stopOpacity="0.14" />
-            </radialGradient>
-
-            <radialGradient id={gCoreGlow} cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stopColor={colors.core} stopOpacity="0.98" />
-              <stop offset="52%" stopColor={colors.inner} stopOpacity="0.50" />
-              <stop offset="100%" stopColor={colors.mid} stopOpacity="0" />
-            </radialGradient>
-
-            <radialGradient id={gTip} cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stopColor={colors.mid} stopOpacity="0.54" />
-              <stop offset="48%" stopColor={colors.edge} stopOpacity="0.24" />
-              <stop offset="100%" stopColor={colors.tip} stopOpacity="0" />
-            </radialGradient>
-
-            <linearGradient id={gAnt} x1="0%" y1="100%" x2="20%" y2="0%">
-              <stop offset="0%" stopColor={colors.body} stopOpacity="0.72" />
-              <stop offset="100%" stopColor={colors.edge} stopOpacity="0" />
+            <linearGradient id={`${uid}-ant-g`} x1="0%" y1="100%" x2="100%" y2="0%">
+              <stop offset="0%" stopColor={colors.body} stopOpacity="0.68" />
+              <stop offset="100%" stopColor={colors.edge} stopOpacity="0.06" />
             </linearGradient>
           </defs>
 
-          <g className="mz-bf-poise" transform="rotate(-10 110 112)">
-            <ellipse
-              className="mz-bf-aura"
-              cx="110"
-              cy="110"
-              rx="82"
-              ry="72"
-              fill={`url(#${gAura})`}
-              filter={`url(#${fAura})`}
+          {/* Back pair (far side in 3/4 perspective, hinged at thorax 130, 124) */}
+          <g className="mz-bf-wing mz-bf-wing--bu">
+            {/* Far lower hindwing (4th wing, tucked cleanly beneath far forewing with paired swallowtail droplet) */}
+            <path
+              d="M 129 128 C 148 126, 169 138, 171 158 C 172 173, 163 183, 154 185 C 153 187, 156 194, 158 200 C 160 204, 156 206, 153 202 C 149 196, 146 189, 140 186 C 127 183, 121 164, 124 144 C 125 136, 127 130, 129 128 Z"
+              fill={`url(#${uid}-fh-g)`}
+              opacity="0.44"
+              filter={`url(#${uid}-sf)`}
+            />
+            <path
+              d="M 129 128 C 148 126, 169 138, 171 158 C 172 173, 163 183, 154 185 C 153 187, 156 194, 158 200 C 160 204, 156 206, 153 202 C 149 196, 146 189, 140 186 C 127 183, 121 164, 124 144 C 125 136, 127 130, 129 128 Z"
+              fill={`url(#${uid}-fh-g)`}
+              filter={`url(#${uid}-ff)`}
             />
 
-            {/* Lower-right hindwing (bl) */}
-            <g className="mz-bf-wing mz-bf-wing--bl">
-              <path
-                d="M 112 114 C 138 112, 176 124, 180 156 C 182 184, 154 196, 128 176 C 114 166, 111 138, 112 114 Z"
-                fill={`url(#${gBackLow})`}
-                opacity="0.40"
-                filter={`url(#${fSoft})`}
-              />
-              <path
-                d="M 112 114 C 138 112, 176 124, 180 156 C 182 184, 154 196, 128 176 C 114 166, 111 138, 112 114 Z"
-                fill={`url(#${gBackLow})`}
-                filter={`url(#${fBack})`}
-              />
-            </g>
+            {/* Far upper forewing (broad foreshortened butterfly sail, NOT narrow ear) */}
+            <path
+              d="M 131 124 C 134 92, 150 54, 178 44 C 194 38, 200 54, 193 78 C 185 106, 158 124, 132 128 Z"
+              fill={`url(#${uid}-ff-g)`}
+              opacity="0.38"
+              filter={`url(#${uid}-sf)`}
+            />
+            <path
+              d="M 131 124 C 134 92, 150 54, 178 44 C 194 38, 200 54, 193 78 C 185 106, 158 124, 132 128 Z"
+              fill={`url(#${uid}-ff-g)`}
+              filter={`url(#${uid}-ff)`}
+            />
+          </g>
 
-            {/* Upper-right forewing (bu) */}
-            <g className="mz-bf-wing mz-bf-wing--bu">
-              <path
-                d="M 112 108 C 118 68, 136 30, 168 20 C 198 12, 210 34, 200 68 C 188 102, 148 114, 112 108 Z"
-                fill={`url(#${gBackUp})`}
-                opacity="0.38"
-                filter={`url(#${fAura})`}
-              />
-              <path
-                d="M 112 108 C 118 68, 136 30, 168 20 C 198 12, 210 34, 200 68 C 188 102, 148 114, 112 108 Z"
-                fill={`url(#${gBackUp})`}
-                filter={`url(#${fBack})`}
-              />
-              <path
-                d="M 115 104 C 134 94, 160 76, 172 52 C 178 40, 158 38, 142 52 C 128 66, 118 88, 115 104 Z"
-                fill={`url(#${gCoreGlow})`}
-                opacity="0.54"
-                filter={`url(#${fSoft})`}
-              />
-              <ellipse
-                className="mz-bf-mist mz-bf-mist--r"
-                cx="192"
-                cy="34"
-                rx="28"
-                ry="22"
-                fill={`url(#${gTip})`}
-                filter={`url(#${fAura})`}
-              />
-            </g>
+          {/* Front pair (near side, full graceful silhouette hinged at thorax 130, 124) */}
+          <g className="mz-bf-wing mz-bf-wing--fu">
+            {/* Near lower hindwing (overlapping seam directly beneath forewing) */}
+            <path
+              d="M 128 128 C 102 124, 66 132, 58 156 C 52 174, 66 188, 76 189 C 78 190, 74 198, 71 205 C 69 210, 73 213, 77 208 C 82 201, 86 193, 94 192 C 110 190, 124 176, 128 154 C 130 142, 130 132, 128 128 Z"
+              fill={`url(#${uid}-nh-g)`}
+              opacity="0.44"
+              filter={`url(#${uid}-sf)`}
+            />
+            <path
+              d="M 128 128 C 102 124, 66 132, 58 156 C 52 174, 66 188, 76 189 C 78 190, 74 198, 71 205 C 69 210, 73 213, 77 208 C 82 201, 86 193, 94 192 C 110 190, 124 176, 128 154 C 130 142, 130 132, 128 128 Z"
+              fill={`url(#${uid}-nh-g)`}
+              filter={`url(#${uid}-nf)`}
+            />
 
-            {/* Lower-left hindwing (fl) */}
-            <g className="mz-bf-wing mz-bf-wing--fl">
-              <path
-                d="M 108 114 C 82 112, 44 124, 40 156 C 38 184, 66 196, 92 176 C 106 166, 109 138, 108 114 Z"
-                fill={`url(#${gFrontLow})`}
-                opacity="0.44"
-                filter={`url(#${fSoft})`}
-              />
-              <path
-                d="M 108 114 C 82 112, 44 124, 40 156 C 38 184, 66 196, 92 176 C 106 166, 109 138, 108 114 Z"
-                fill={`url(#${gFrontLow})`}
-                filter={`url(#${fSilk})`}
-              />
-            </g>
+            {/* Near upper forewing (wide natural sail sweeping up-left) */}
+            <path
+              d="M 130 125 C 94 128, 48 118, 36 82 C 28 56, 38 36, 56 38 C 82 40, 114 78, 129 112 C 131 118, 131 122, 130 125 Z"
+              fill={`url(#${uid}-nf-g)`}
+              opacity="0.42"
+              filter={`url(#${uid}-sf)`}
+            />
+            <path
+              d="M 130 125 C 94 128, 48 118, 36 82 C 28 56, 38 36, 56 38 C 82 40, 114 78, 129 112 C 131 118, 131 122, 130 125 Z"
+              fill={`url(#${uid}-nf-g)`}
+              filter={`url(#${uid}-nf)`}
+            />
 
-            {/* Upper-left forewing (fu) */}
-            <g className="mz-bf-wing mz-bf-wing--fu">
-              <path
-                d="M 108 108 C 102 68, 84 30, 52 20 C 22 12, 10 34, 20 68 C 32 102, 72 114, 108 108 Z"
-                fill={`url(#${gFrontUp})`}
-                opacity="0.44"
-                filter={`url(#${fAura})`}
-              />
-              <path
-                d="M 108 108 C 102 68, 84 30, 52 20 C 22 12, 10 34, 20 68 C 32 102, 72 114, 108 108 Z"
-                fill={`url(#${gFrontUp})`}
-                filter={`url(#${fSilk})`}
-              />
-              <path
-                d="M 105 104 C 86 94, 60 76, 48 52 C 42 40, 62 38, 78 52 C 92 66, 102 88, 105 104 Z"
-                fill={`url(#${gCoreGlow})`}
-                opacity="0.68"
-                filter={`url(#${fSoft})`}
-              />
-              <ellipse
-                className="mz-bf-mist mz-bf-mist--l"
-                cx="28"
-                cy="34"
-                rx="30"
-                ry="22"
-                fill={`url(#${gTip})`}
-                filter={`url(#${fAura})`}
-              />
-            </g>
-
+            {/* Soft sunlit peach inner sheen on main sail */}
             <ellipse
-              cx="110"
+              cx="76"
+              cy="84"
+              rx="28"
+              ry="16"
+              transform="rotate(-32 76 84)"
+              fill={colors.tip}
+              opacity="0.28"
+              filter={`url(#${uid}-sf)`}
+            />
+          </g>
+
+          {/* Subtle glowing thorax heart binding all 4 wings seamlessly */}
+          <ellipse
+            cx="128"
+            cy="126"
+            rx="16"
+            ry="20"
+            transform="rotate(24 128 126)"
+            fill={colors.core}
+            opacity="0.52"
+            filter={`url(#${uid}-cf)`}
+          />
+
+          {/* Tilted translucent body following the 3/4 flight axis (head up-right -> tail down-left) */}
+          <g className="mz-bf-body">
+            <path
+              d="M 138 110 C 142 112, 136 128, 128 146 C 122 158, 116 164, 114 162 C 111 159, 115 148, 121 136 C 128 122, 134 109, 138 110 Z"
+              fill={colors.body}
+              opacity="0.62"
+              filter={`url(#${uid}-nf)`}
+            />
+            <ellipse
+              cx="136"
               cy="112"
-              rx="18"
-              ry="24"
-              fill={`url(#${gCoreGlow})`}
-              filter={`url(#${fSoft})`}
+              rx="3.4"
+              ry="3.6"
+              fill={colors.body}
+              opacity="0.66"
+              filter={`url(#${uid}-nf)`}
             />
-
-            <g className="mz-bf-body">
-              <path
-                d="M 110 90 C 114 90, 115 112, 112 136 C 111 143, 107 143, 106 136 C 105 112, 106 90, 110 90 Z"
-                fill={colors.body}
-                opacity="0.70"
-                filter={`url(#${fCore})`}
-              />
-              <ellipse
-                cx="110"
-                cy="104"
-                rx="3.0"
-                ry="10"
-                fill={colors.core}
-                opacity="0.80"
-                filter={`url(#${fCore})`}
-              />
-              <path
-                d="M 109 92 C 105 78, 101 68, 93 60"
-                stroke={`url(#${gAnt})`}
-                strokeWidth="1.4"
-                strokeLinecap="round"
-                fill="none"
-              />
-              <path
-                d="M 112 92 C 117 76, 125 66, 135 59"
-                stroke={`url(#${gAnt})`}
-                strokeWidth="1.4"
-                strokeLinecap="round"
-                fill="none"
-              />
-            </g>
+            {/* Delicate curved antennae sweeping forward-right */}
+            <path
+              d="M 138 110 C 146 96, 158 88, 170 86"
+              stroke={`url(#${uid}-ant-g)`}
+              strokeWidth="1.35"
+              strokeLinecap="round"
+              fill="none"
+            />
+            <path
+              d="M 135 110 C 141 96, 150 86, 161 81"
+              stroke={`url(#${uid}-ant-g)`}
+              strokeWidth="1.15"
+              strokeLinecap="round"
+              fill="none"
+              opacity="0.72"
+            />
           </g>
         </svg>
       </div>

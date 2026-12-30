@@ -53,11 +53,11 @@
   --mz-warning: #d43538;
   --mz-undone-border: rgba(18, 20, 19, 0.11);
 
-  /* Living Sky Palette (lighter airy blue + fresh lime + mint bridge) */
-  --mz-sky-a: #a4dcff;
-  --mz-sky-b: #e4f8a4;
-  --mz-sky-c: #c2f4e4;
-  --mz-sky-op: 0.78;
+  /* Living Edge Aura Palette (pure sky + fresh lime hugging glass edges) */
+  --mz-sky-a: #7ccbff;
+  --mz-sky-b: #c4f576;
+  --mz-sky-c: #a8ecff;
+  --mz-sky-op: 0.84;
 
   /* Kei Butterfly Totem Palette (locked coral, реф №29) */
   --mz-kei-core: #fff4d4;

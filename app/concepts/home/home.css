@@ -151,7 +151,7 @@
   align-items: center;
   justify-content: space-between;
   position: relative;
-  z-index: 20;
+  z-index: 45;
   flex-shrink: 0;
   font-size: 15px;
   font-weight: 600;
@@ -209,14 +209,33 @@
   z-index: 10;
 }
 
-.hm-top-row {
-  padding: 10px 14px 0;
+.hm-home-header {
+  padding: 4px 12px 0;
   display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 15;
+}
+
+.hm-bare-icon-btn {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  border-radius: var(--mz-radius-pill);
+  color: rgba(18, 20, 19, 0.84);
+  display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  min-height: 44px;
+  transition: transform 150ms var(--mz-ease-spring), color 150ms ease;
 }
+
+.hm-bare-icon-btn:hover { color: var(--mz-ink-primary); }
+.hm-bare-icon-btn:active { transform: scale(0.9); }
 
 .hm-top-circle {
   width: 40px;
@@ -242,13 +261,13 @@
   align-items: center;
   justify-content: center;
   text-align: center;
-  padding: 0 22px 76px;
+  padding: 0 22px 66px;
   gap: 10px;
   transition: padding 320ms var(--mz-ease-smooth), gap 320ms var(--mz-ease-smooth);
 }
 
 .hm-center[data-keyboard="true"] {
-  padding: 0 22px 24px;
+  padding: 0 22px 22px;
   gap: 6px;
 }
 
@@ -371,6 +390,7 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 12px 14px 18px;
   display: flex;
   flex-direction: column;
@@ -379,6 +399,15 @@
 }
 
 .hm-chat-scroll::-webkit-scrollbar { display: none; }
+
+.hm-chat-date {
+  align-self: center;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--mz-ink-tertiary);
+  letter-spacing: 0.01em;
+  padding: 2px 0;
+}
 
 /* Conscious Border Rule: filled user message bubble has ZERO border */
 .hm-msg-user {

@@ -6,4 +6,5 @@ export { ComposerBar } from "./ComposerBar";
 export { LiquidGlassTabBar } from "./LiquidGlassTabBar";
 export { IOSKeyboard } from "./IOSKeyboard";
 export { PurchaseDecisionCard, ReceiptCard } from "./PurchaseDecisionCard";
-export type { KeiMood, TabId, PurchaseOption, ChatMessage } from "./types";
+export { ChatHistoryDrawer } from "./ChatHistoryDrawer";
+export type { KeiMood, TabId, PurchaseOption, ChatMessage, ChatThread, ButterflyPalette } from "./types";

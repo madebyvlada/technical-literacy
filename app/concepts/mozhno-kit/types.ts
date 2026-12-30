@@ -18,3 +18,23 @@ export type ChatMessage = {
   role: "user" | "kei";
   text: string;
 };
+
+export type ChatThread = {
+  id: string;
+  group: "Сегодня" | "Вчера" | "На прошлой неделе";
+  title: string;
+  preview: string;
+  query: string;
+  headline: string;
+  body: string;
+  interactivePurchase?: boolean;
+};
+
+export type ButterflyPalette = {
+  core: string;
+  inner: string;
+  mid: string;
+  edge: string;
+  tip: string;
+  body: string;
+};
