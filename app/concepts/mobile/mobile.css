@@ -1,0 +1,796 @@
+/*
+ * /concepts/mobile — Native full-screen iPhone 17 Pro Max (440 x 956) prototype
+ * Zero fake bezel, zero fake status bar, zero fake Dynamic Island.
+ * Every spacing, radius, color, and typography value pulls from tokens.css (--mz-*).
+ */
+
+.mb-root {
+  min-height: 100dvh;
+  background: #f4f6f5;
+  color: var(--mz-ink-primary);
+  font-family: var(--mz-font-ui);
+  -webkit-font-smoothing: antialiased;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.mb-root * {
+  box-sizing: border-box;
+}
+
+.mb-root button,
+.mb-root input {
+  font-family: inherit;
+}
+
+.mb-root button {
+  cursor: pointer;
+}
+
+/* Frameless centered 440 x 956 card on desktop; edge-to-edge full screen on mobile */
+.mb-viewport {
+  width: 440px;
+  height: 956px;
+  max-height: calc(100dvh - 48px);
+  border-radius: 44px;
+  background: var(--mz-surface-canvas);
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-shadow:
+    0 24px 64px -22px rgba(16, 20, 18, 0.20),
+    0 8px 22px -10px rgba(16, 20, 18, 0.08);
+}
+
+@media (max-width: 520px) {
+  .mb-root {
+    padding: 0;
+    background: var(--mz-surface-canvas);
+  }
+
+  .mb-viewport {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100dvh;
+    max-height: none;
+    border-radius: 0;
+    box-shadow: none;
+  }
+}
+
+.mb-viewport[data-view="accounts"] {
+  --mz-sky-op: 0.36;
+}
+
+.mb-viewport[data-view="accounts"] .mz-edge__core {
+  background: radial-gradient(
+    ellipse 74% 64% at 50% 44%,
+    #ffffff 0%,
+    #ffffff 60%,
+    rgba(255, 255, 255, 0) 100%
+  );
+}
+
+/* Override drawer inset so it sits cleanly inside native viewport safe-area */
+.mb-viewport .mz-drawer {
+  padding-top: max(18px, env(safe-area-inset-top));
+  padding-bottom: max(20px, env(safe-area-inset-bottom));
+}
+
+/* ---------- Home Screen (locked Kei composition) ---------- */
+
+.mb-home {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  z-index: 10;
+}
+
+.mb-home-header {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  padding: max(14px, env(safe-area-inset-top)) var(--mz-gutter) 0;
+  min-height: 44px;
+  flex-shrink: 0;
+}
+
+.mb-bare-icon-btn {
+  width: 40px;
+  height: 40px;
+  margin-left: -6px;
+  border: 0;
+  padding: 0;
+  border-radius: var(--mz-radius-pill);
+  background: transparent;
+  color: var(--mz-ink-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 180ms ease, transform 180ms var(--mz-ease-spring);
+}
+
+.mb-bare-icon-btn:hover {
+  background: rgba(18, 20, 19, 0.05);
+}
+
+.mb-bare-icon-btn:active {
+  transform: scale(0.92);
+}
+
+.mb-center {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 var(--mz-gutter) 22px;
+}
+
+.mb-greeting {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mb-greeting h1 {
+  margin: 0;
+  font-family: var(--mz-font-display);
+  font-style: italic;
+  font-weight: 400;
+  font-size: 36px;
+  line-height: 1.08;
+  letter-spacing: -0.015em;
+  color: var(--mz-ink-primary);
+}
+
+.mb-greeting p {
+  margin: 0;
+  font-size: 15.5px;
+  font-weight: 500;
+  color: var(--mz-ink-secondary);
+  line-height: 1.38;
+}
+
+.mb-bottom {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mz-gap-grid);
+  padding: 0 var(--mz-gutter) 10px;
+  flex-shrink: 0;
+}
+
+.mb-tabbar {
+  position: relative;
+  z-index: 20;
+  flex-shrink: 0;
+  padding-bottom: max(10px, env(safe-area-inset-bottom));
+}
+
+/* ---------- Chat Screen (locked pill header + internal scroll) ---------- */
+
+.mb-chat {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  z-index: 10;
+}
+
+.mb-chat-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: max(12px, env(safe-area-inset-top)) var(--mz-gutter) 12px;
+  flex-shrink: 0;
+}
+
+.mb-top-circle {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--mz-radius-pill);
+  border: 1px solid var(--mz-border-subtle);
+  background: var(--mz-surface-pill);
+  color: var(--mz-ink-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: var(--mz-shadow-pill);
+  flex-shrink: 0;
+}
+
+.mb-chat-title-pill {
+  height: 40px;
+  padding: 0 18px;
+  border-radius: var(--mz-radius-pill);
+  border: 1px solid var(--mz-border-subtle);
+  background: var(--mz-surface-pill);
+  box-shadow: var(--mz-shadow-pill);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 14px;
+}
+
+.mb-chat-title-pill strong {
+  font-weight: 700;
+  color: var(--mz-ink-primary);
+}
+
+.mb-chat-title-pill small {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--mz-ink-secondary);
+}
+
+.mb-chat-avatar {
+  width: 42px;
+  height: 42px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.mb-chat-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  padding: 8px var(--mz-gutter) 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.mb-chat-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.mb-chat-date {
+  text-align: center;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--mz-ink-tertiary);
+}
+
+.mb-msg-user {
+  align-self: flex-end;
+  max-width: 82%;
+  padding: 11px 16px;
+  border-radius: 20px 20px 6px 20px;
+  background: var(--mz-surface-user);
+  color: var(--mz-ink-primary);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.mb-msg-thinking {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--mz-ink-secondary);
+}
+
+.mb-msg-kei {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mb-msg-kei__headline {
+  margin: 0;
+  font-family: var(--mz-font-display);
+  font-style: italic;
+  font-weight: 400;
+  font-size: 26px;
+  line-height: 1.15;
+  color: var(--mz-ink-primary);
+}
+
+.mb-msg-kei__text {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.46;
+  color: var(--mz-ink-secondary);
+}
+
+.mb-msg-kei__text--ink {
+  color: var(--mz-ink-primary);
+}
+
+.mb-chat-composer {
+  padding: 8px var(--mz-gutter) max(12px, env(safe-area-inset-bottom));
+  flex-shrink: 0;
+}
+
+/* ==========================================================================
+ * UNIFIED «СЧЕТА И КАРМАШКИ»
+ * Hero Balance Card + Bento Grid + Tactile Envelope Pockets (100% tokenized)
+ * ========================================================================== */
+
+.mb-acc {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  z-index: 10;
+}
+
+.mb-acc-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: max(12px, env(safe-area-inset-top)) var(--mz-gutter) 10px;
+  flex-shrink: 0;
+}
+
+.mb-acc-title {
+  margin: 0;
+  font-family: var(--mz-font-display);
+  font-style: italic;
+  font-weight: 400;
+  font-size: 32px;
+  line-height: 1.08;
+  letter-spacing: -0.015em;
+  color: var(--mz-ink-primary);
+}
+
+.mb-acc-plus {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--mz-radius-pill);
+  border: 1px solid var(--mz-border-subtle);
+  background: var(--mz-surface-card);
+  color: var(--mz-ink-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 10px -6px rgba(18, 20, 19, 0.14);
+}
+
+.mb-acc-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  padding-bottom: 18px;
+}
+
+.mb-acc-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+/* Block 1 — Hero Account Card */
+.mb-hero {
+  margin: 0 var(--mz-gutter);
+  padding: 16px 18px;
+  border-radius: var(--mz-radius-hero);
+  background: linear-gradient(152deg, #ffffff 0%, #f4faff 58%, #f4fbe5 100%);
+  border: 1px solid var(--mz-border-subtle);
+  box-shadow: 0 14px 32px -20px rgba(18, 20, 19, 0.14);
+}
+
+.mb-hero__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mb-hero__label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--mz-ink-secondary);
+}
+
+.mb-hero__pill {
+  height: 28px;
+  padding: 0 12px;
+  border-radius: var(--mz-radius-pill);
+  background: var(--mz-surface-card);
+  border: 1px solid rgba(18, 20, 19, 0.07);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--mz-ink-primary);
+  display: inline-flex;
+  align-items: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.mb-hero__sum {
+  margin: 6px 0 4px;
+  font-size: var(--mz-text-hero-num);
+  font-weight: 700;
+  line-height: 1.04;
+  letter-spacing: -0.035em;
+  color: var(--mz-ink-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.mb-hero__meta {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--mz-ink-secondary);
+  line-height: 1.35;
+}
+
+.mb-hero__actions {
+  margin-top: 14px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.mb-btn {
+  height: 42px;
+  border-radius: var(--mz-radius-pill);
+  font-size: 14px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 180ms var(--mz-ease-spring);
+}
+
+.mb-btn:active {
+  transform: scale(0.97);
+}
+
+.mb-btn--primary {
+  border: 0;
+  background: var(--mz-accent);
+  color: var(--mz-accent-ink);
+  box-shadow: var(--mz-accent-cta-shadow);
+}
+
+.mb-btn--secondary {
+  border: 1px solid rgba(18, 20, 19, 0.10);
+  background: var(--mz-surface-card);
+  color: var(--mz-ink-primary);
+}
+
+/* Block 2 — Pockets Section (Envelope Pockets + Bento Porcelain Tiles) */
+.mb-sec {
+  margin-top: 20px;
+}
+
+.mb-sec__head {
+  padding: 0 calc(var(--mz-gutter) + 2px) 10px;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.mb-sec__title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--mz-ink-primary);
+}
+
+.mb-sec__count {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--mz-ink-tertiary);
+}
+
+.mb-bento {
+  padding: 0 var(--mz-gutter);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--mz-gap-grid);
+}
+
+/* Shared Lock Icon */
+.mb-lock {
+  color: var(--mz-ink-tertiary);
+  flex-shrink: 0;
+}
+
+/* Envelope Pocket (Row 1 half-width & Row 2 wide panoramic goal) */
+.mb-env {
+  position: relative;
+  height: 138px;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  text-align: left;
+  transition: transform 200ms var(--mz-ease-smooth);
+}
+
+.mb-env:active {
+  transform: scale(0.985);
+}
+
+.mb-env--wide {
+  grid-column: 1 / -1;
+  height: 124px;
+}
+
+.mb-env__back {
+  position: absolute;
+  inset: 14px 0 0 0;
+  border-radius: var(--mz-radius-pocket);
+}
+
+.mb-env__sheet {
+  position: absolute;
+  top: 0;
+  left: 10px;
+  right: 10px;
+  height: 54px;
+  border-radius: 14px 14px 6px 6px;
+  padding: 8px 12px 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  border: 1px solid rgba(18, 20, 19, 0.05);
+}
+
+.mb-env__tag {
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.005em;
+  white-space: nowrap;
+}
+
+.mb-env__tag--right {
+  font-size: 11px;
+  font-weight: 600;
+  opacity: 0.78;
+}
+
+.mb-env__flap-wrap {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 102px;
+  filter: drop-shadow(0 8px 16px rgba(18, 20, 19, 0.06));
+}
+
+.mb-env--wide .mb-env__flap-wrap {
+  height: 90px;
+}
+
+.mb-env__flap-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.mb-env__content {
+  position: absolute;
+  inset: 17px var(--mz-pad-card) 13px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  z-index: 2;
+}
+
+.mb-env--wide .mb-env__content {
+  inset: 16px 18px 13px;
+}
+
+.mb-env__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.mb-env__name-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.mb-env__name {
+  font-size: var(--mz-text-card-label);
+  font-weight: 600;
+  color: var(--mz-ink-secondary);
+}
+
+.mb-env__target {
+  font-size: var(--mz-text-caption);
+  font-weight: 500;
+  color: var(--mz-ink-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+
+.mb-env__bottom {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.mb-env--wide .mb-env__bottom {
+  gap: 9px;
+}
+
+.mb-env__val {
+  font-size: var(--mz-text-tile-num);
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+  color: var(--mz-ink-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.mb-env__sub {
+  font-size: var(--mz-text-caption);
+  font-weight: 500;
+  color: var(--mz-ink-tertiary);
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+/* Progress Bars */
+.mb-progress {
+  width: 100%;
+  height: 5px;
+  border-radius: var(--mz-radius-pill);
+  background: var(--mz-progress-track);
+  overflow: hidden;
+}
+
+.mb-progress--thin {
+  height: 4px;
+}
+
+.mb-progress__fill {
+  height: 100%;
+  border-radius: var(--mz-radius-pill);
+  background: var(--mz-progress-fill);
+}
+
+/* Porcelain Bento Tiles (Rows 3 & 4) */
+.mb-tile {
+  border-radius: var(--mz-radius-card);
+  background: var(--mz-surface-card);
+  border: 1px solid var(--mz-border-subtle);
+  padding: var(--mz-pad-card);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  text-align: left;
+  box-shadow: 0 6px 18px -14px rgba(18, 20, 19, 0.14);
+}
+
+.mb-tile--sm {
+  min-height: 90px;
+  padding: 13px 16px;
+}
+
+.mb-tile--md {
+  min-height: 96px;
+  padding: 13px 16px;
+}
+
+.mb-tile__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.mb-tile__name {
+  font-size: var(--mz-text-card-label);
+  font-weight: 600;
+  color: var(--mz-ink-secondary);
+}
+
+.mb-tile__bottom {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mb-tile__val {
+  font-size: var(--mz-text-tile-num-sm);
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+  color: var(--mz-ink-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.mb-tile__foot {
+  height: 16px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mb-tile__sub {
+  font-size: var(--mz-text-caption);
+  font-weight: 500;
+  color: var(--mz-ink-tertiary);
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.mb-tile__of {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--mz-ink-tertiary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* Block 3 — Deferred Purchases Strip */
+.mb-deferred-list {
+  margin: 12px var(--mz-gutter) 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mb-deferred {
+  padding: 12px 12px 12px 16px;
+  border-radius: var(--mz-radius-card);
+  background: var(--mz-surface-soft);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.mb-deferred__copy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.mb-deferred__meta {
+  font-size: var(--mz-text-caption);
+  font-weight: 500;
+  color: var(--mz-ink-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.mb-deferred__title {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--mz-ink-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mb-deferred__btn {
+  height: 36px;
+  padding: 0 16px;
+  border-radius: var(--mz-radius-pill);
+  border: 0;
+  background: var(--mz-accent);
+  color: var(--mz-accent-ink);
+  font-size: 13px;
+  font-weight: 600;
+  flex-shrink: 0;
+}

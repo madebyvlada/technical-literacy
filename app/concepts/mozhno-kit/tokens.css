@@ -99,4 +99,34 @@
   /* Motion */
   --mz-ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
   --mz-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  /* Layout & Rhythm (4pt/8pt scale — additive tokens for unified screens) */
+  --mz-gutter: 20px;
+  --mz-gap-grid: 12px;
+  --mz-gap-section: 24px;
+  --mz-pad-hero: 20px;
+  --mz-pad-card: 16px;
+
+  /* Additional Radii */
+  --mz-radius-hero: 28px;
+  --mz-radius-pocket: 22px;
+
+  /* Additional Typography Hierarchy */
+  --mz-text-hero-num: 36px;
+  --mz-text-tile-num: 22px;
+  --mz-text-tile-num-sm: 20px;
+  --mz-text-card-label: 14px;
+  --mz-text-caption: 12px;
+
+  /* Pocket & Semantic Tint Roles (strictly 2 brand families — zero rainbow) */
+  --mz-tint-sky-soft: #eaf5ff;
+  --mz-tint-sky-tab: #b8e2ff;
+  --mz-tint-sky-back: #9ed4fa;
+  --mz-ink-sky: #134263;
+  --mz-tint-lime-soft: #e6f9ab;
+  --mz-tint-lime-tab: #d4f476;
+  --mz-tint-lime-back: #c3e75f;
+  --mz-ink-lime: #283a02;
+  --mz-progress-track: #eef1ef;
+  --mz-progress-fill: #bce844;
 }
